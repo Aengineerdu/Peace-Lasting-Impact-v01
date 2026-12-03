@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Methodology &amp; Model Architecture — Peace Engineering Simulation</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --surface-2: #f1f5f9;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --muted: #64748b;
+    --accent: #0369a1;
+    --accent-bg: #f0f9ff;
+    --warn-bg: #fffbeb;
+    --warn-border: #d97706;
+    --warn-ink: #92400e;
+    --ok: #15803d;
+    --code-bg: #f1f5f9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  /* Top Nav */
+  nav.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .nav-brand {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ink);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .nav-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-links a:hover { background: var(--surface-2); color: var(--ink); }
+  .nav-links a.active {
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-color: #bae6fd;
+    font-weight: 600;
+  }
+  .nav-links a.back-sim {
+    background: #0f172a;
+    color: #fff;
+  }
+  .nav-links a.back-sim:hover { background: #1e293b; }
+
+  /* Main Container */
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 36px 24px 80px;
+  }
+
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-size: 32px;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+  .lead {
+    font-size: 16.5px;
+    color: var(--ink-2);
+    margin-bottom: 24px;
+  }
+
+  /* Warning Banner */
+  .warn-box {
+    background: var(--warn-bg);
+    border: 1px solid #fcd34d;
+    border-left: 4px solid var(--warn-border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 30px;
+    color: var(--warn-ink);
+    font-size: 14px;
+  }
+  .warn-box strong { color: #78350f; }
+
+  .info-box {
+    background: var(--accent-bg);
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 18px 0 24px;
+    color: #0c4a6e;
+    font-size: 14px;
+  }
+
+  h2 {
+    font-size: 21px;
+    margin: 36px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border-light);
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 16px;
+    margin: 22px 0 8px;
+    color: var(--ink);
+  }
+  p { margin-bottom: 12px; color: var(--ink-2); }
+  ul, ol { margin: 8px 0 16px 22px; color: var(--ink-2); }
+  li { margin-bottom: 6px; }
+
+  /* Equation Cards */
+  .eq-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 12px 0 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13.5px;
+    color: var(--ink);
+    overflow-x: auto;
+    line-height: 1.7;
+  }
+  .eq-block .eq-label {
+    display: block;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.9em;
+    color: #0f172a;
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 14px 0 22px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  tr:nth-child(even) td { background: #fbfdff; }
+
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .pill-poc { background: #fef3c7; color: #92400e; }
+  .pill-pde { background: #e0f2fe; color: #075985; }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  footer a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media print {
+    nav.topbar { position: static; border-bottom: 1px solid #000; }
+    .nav-links { display: none; }
+    body { font-size: 12pt; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="nav-brand" href="index.html">
+    <span class="nav-badge">PE</span>
+    <span>Peace Engineering · Technical Documentation</span>
+  </a>
+  <div class="nav-links">
+    <a href="index.html" class="back-sim">← Back to Simulation</a>
+    <a href="methodology.html" class="active">Methodology &amp; Equations</a>
+    <a href="verification.html">Verification &amp; ROM Guide →</a>
+  </div>
+</nav>
+
+<main>
+  <div class="eyebrow">Technical Specification · Version 1 (Proof of Concept)</div>
+  <h1>Simulation Methodology &amp; Mathematical Architecture</h1>
+  <p class="lead">
+    Complete transparency into how the Peace Engineering simulation computes crater geometry, multi-year chemical fate and leaching, ecological recovery, and multi-explosion landscape fields inside <code>index.html</code>.
+  </p>
+
+  <div class="warn-box" role="alert">
+    <strong>⚠ UNVERIFIED PROOF-OF-CONCEPT MODEL:</strong>
+    This simulation has <strong>not</strong> been empirically validated or calibrated against field data. All equations below are first-order, semi-empirical approximations designed for peace-engineering exploration, sensitivity intuition, and future scientific development—never for operational, remediation, or safety decisions.
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2>1. Modeling Paradigm: Analytical + Spatial Grid vs. Coupled Cellular PDE</h2>
+  <p>
+    A common question when reviewing spatial-temporal environmental visualizations is whether the underlying engine is a <strong>coupled cellular-automaton / finite-difference PDE solver</strong> (where every grid cell exchanges mass with neighboring cells at each time step $\Delta t$) or a <strong>closed-form analytical model evaluated on a display grid</strong>.
+  </p>
+
+  <div class="info-box">
+    <strong>Direct Answer for Version 1:</strong> This proof-of-concept uses a <strong>closed-form, time-variable semi-empirical analytical model</strong> evaluated directly at any requested time <code>t ∈ [0, 30] years</code>, projected onto a <strong>108 × 108 cellular display grid</strong> (and an 85 × 85 3D terrain mesh). Because it is closed-form in time, scrubbing to any year or comparing 500 overlapping blasts runs in ~5 ms in a browser without numerical instability—at the cost of omitting coupled cell-to-cell advection-dispersion PDEs.
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Feature / Physics</th>
+          <th>Current PoC <span class="pill pill-poc">Analytical + 108×108 Grid</span></th>
+          <th>Future Upgrade <span class="pill pill-pde">Coupled Cellular / PDE</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Time Stepping</strong></td>
+          <td>Closed-form analytical functions of <code>t</code> (instant scrubbing from Yr 0 to Yr 30; zero Courant/CFL instability).</td>
+          <td>Explicit or implicit time-stepping ($\Delta t$ hours–days) solving conservation of mass per voxel/cell.</td>
+        </tr>
+        <tr>
+          <td><strong>Unsaturated Soil Leaching</strong></td>
+          <td>Effective annual pore-water velocity $v_{\text{pore}}$ divided by linear retardation factor $R = 1 + (\rho_b/\theta) K_d$.</td>
+          <td>Richards equation for transient soil moisture + Advection-Dispersion-Reaction (ADR) PDE (e.g., HYDRUS-1D/2D).</td>
+        </tr>
+        <tr>
+          <td><strong>Groundwater Plume</strong></td>
+          <td>1D vertical breakthrough to water table depth, followed by radial/elliptical downgradient spreading and dilution volume.</td>
+          <td>2D/3D Darcy groundwater flow + solute transport (e.g., MODFLOW + MT3DMS) with hydraulic gradients and heterogeneity.</td>
+        </tr>
+        <tr>
+          <td><strong>Multi-Blast Landscape (XX / YY km²)</strong></td>
+          <td>Bounded-kernel stamping of <code>XX</code> seeded blasts onto a 108×108 grid + Poisson overlap area estimation.</td>
+          <td>Full watershed-scale finite-volume transport with digital elevation model (DEM) runoff routing and stream networks.</td>
+        </tr>
+        <tr>
+          <td><strong>Best Use Case</strong></td>
+          <td>Rapid peace-engineering education, order-of-magnitude comparison, and hypothesis generation.</td>
+          <td>Site-specific environmental risk assessment, remediation design, and regulatory forecasting.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 2 -->
+  <h2>2. Governing Equations Implemented in <code>index.html</code></h2>
+
+  <h3>2.1 Physical Crater Scaling &amp; 30-Year Geomorphic Slumping</h3>
+  <p>
+    Initial crater radius $R_0$ and depth $H_0$ follow <strong>Hopkinson–Cranz cube-root scaling</strong> as a function of TNT-equivalent explosive mass $W$ (kg), adjusted by soil geotechnical constants ($k_d, k_h$), burial coupling ($f_b$), and moisture coupling ($f_w = 0.94 + 0.14 \min(1, \text{Rain}/1200)$):
+  </p>
+  <div class="eq-block">
+    <span class="eq-label">Equations 1a–1d · Crater Geometry &amp; Slumping</span>
+    R₀ = 0.5 · k_d · f_b · f_w · W^(1/3)          [m]<br/>
+    H₀ = min(3.8, k_h · f_b · f_w · W^(1/3))      [m]<br/>
+    slump(t) = 1 - exp(-t / τ_slump)              (τ_slump = 7 yr in sand, 16 yr in cohesive soils)<br/>
+    R(t) = R₀ · (1 + 0.18 · slump(t)),   H(t) = H₀ · (1 - 0.26 · slump(t))
+  </div>
+
+  <h3>2.2 Initial Chemical &amp; Physical Deposition (CRREL High-Order vs. Low-Order)</h3>
+  <p>
+    Unconsumed energetic residue mass $M_{\text{res}}$ (g) depends critically on detonation efficiency:
+  </p>
+  <div class="eq-block">
+    <span class="eq-label">Equations 2a–2c · Source Term Partitioning</span>
+    f_res = 0.08 (Low-Order / Blow-in-Place)   OR   0.000018 (High-Order Complete, &lt;0.002%)<br/>
+    M_TNT,0 = 1000 · W · f_res · f_TNT    [g],     M_RDX,0 = 1000 · W · f_res · f_RDX   [g]<br/>
+    M_metal = M_metal,ref · (W / W_ref)^0.72   (Pb, Cu, Zn, Fe — independent of detonation efficiency)
+  </div>
+  <p>
+    Initial topsoil concentrations (mg/kg) are computed by mixing deposited mass into the affected crater + ejecta topsoil volume (radius $R_{\text{aff}} = \max(1.2, 2.4 R_0)$, mixing depth $0.25\text{ m}$, soil bulk density $\rho_b$).
+  </p>
+
+  <h3>2.3 Soil Sorption, Retardation &amp; Vertical Leaching</h3>
+  <p>
+    Sorption is modeled via the linear organic-carbon partitioning relationship using U.S. EPA reference $K_{oc}$ values ($K_{oc,\text{TNT}} = 300\text{ mL/g}$, $K_{oc,\text{RDX}} = 50\text{ mL/g}$):
+  </p>
+  <div class="eq-block">
+    <span class="eq-label">Equations 3a–3d · Sorption &amp; Leaching Velocity</span>
+    K_d = K_oc · f_oc                          [mL/g = L/kg]<br/>
+    R   = 1 + (ρ_b / θ) · K_d                  [dimensionless retardation factor]<br/>
+    v_pore = max(0.08, (Rain_mm / 1000) · 0.44 · K_sat,rel / θ)    [m/yr]<br/>
+    v_leach = v_pore / R                       →  z_front(t) = 0.65 · H₀ + v_leach · t
+  </div>
+  <p>
+    Because $K_{oc,\text{TNT}}$ is ~6× larger than $K_{oc,\text{RDX}}$, TNT stays heavily retarded in organic-rich topsoils (Chernozem, Wetland, Forest), whereas RDX migrates rapidly down to the water table depth $z_{\text{WT}}$ in low-organic Sandy soils.
+  </p>
+
+  <h3>2.4 Chemical Transformation, Decay &amp; Groundwater Concentration</h3>
+  <div class="eq-block">
+    <span class="eq-label">Equations 4a–4e · Multi-Year Chemical Kinetics</span>
+    TNT + 2/4-ADNT(t) = C_TNT,0 · [ f_solid(t)·0.65 + (1 - f_solid(t))·exp(-k_TNT·t) + 0.62·(1 - exp(-k_TNT·t))·exp(-k_ADNT·t) ]<br/>
+    RDX_surface(t)    = C_RDX,0 · exp(-k_RDX·t) · (0.08 + 0.92 · exp(-0.72 · v_RDX · t))<br/>
+    RDX_GW(t)         = (M_RDX,0 · 10⁶ · exp(-k_RDX·t) · (1 - exp(-1.1·t_GW)) · 0.38) / V_dil(t_GW)    [µg/L, when z_RDX ≥ z_WT]<br/>
+    Metals(t)         = C_metal,0 · (0.93 + 0.07 · exp(-t / 40))    [non-degrading; minor mechanical dispersion only]
+  </div>
+  <p>
+    Here <code>k_RDX</code> increases with the biome's <code>anaerobicFactor</code> (capturing faster anaerobic RDX ring cleavage in saturated wetlands vs. aerated dry/sandy soils), while <code>f_solid(t)</code> models slow crystalline dissolution of low-order chunks over several years.
+  </p>
+
+  <h3>2.5 Soil Microbiome &amp; Vegetation Recovery</h3>
+  <div class="eq-block">
+    <span class="eq-label">Equations 5a–5b · Ecological Response (0–100%)</span>
+    Microbiome(t) = [10 + 90·(1 - exp(-t / τ_bio))] · (1 - 0.60·Tox_TNT) · (1 - 0.42·Tox_Metal)<br/>
+    Vegetation(t) = [100·(1 - exp(-t / τ_veg))]     · (1 - 0.64·Tox_TNT) · (1 - 0.38·Tox_RDX) · (1 - 0.32·Tox_Metal)
+  </div>
+  <p>
+    Toxicity terms use log-scaled dose-response curves. Because <code>Tox_Metal</code> does not decay to zero, both microbiome and vegetation recovery inside the crater zone remain permanently capped below 100% unless remediated.
+  </p>
+
+  <h3>2.6 Multi-Explosion Landscape Field (<code>XX</code> Blasts over <code>1–6</code> Months in <code>YY km²</code>)</h3>
+  <ul>
+    <li><strong>Deterministic Placement:</strong> A seeded PRNG (<code>mulberry32</code>) generates <code>XX</code> blasts with random arrival times $t_{0,k} \in [0, \text{Months}/12]$ and spatial coordinates following Uniform, Diagonal Minefield Belt, or 5-Center Gaussian Clustered distributions.</li>
+    <li><strong>CRREL Heterogeneity Mix:</strong> Each blast is independently assigned Low-Order (with probability <code>lowOrderPct</code>, default 15%) or High-Order.</li>
+    <li><strong>Poisson Overlap Land-Impact Estimate:</strong> Given total raw hazard footprint area $A_{\text{raw}} = \sum \pi r_k^2$ across total landscape area $A_{\text{tot}} = \text{YY} \times 10^6\text{ m}^2$, fractional impacted land accounts for random overlaps via $f_{\text{imp}} = 1 - \exp(-A_{\text{raw}} / A_{\text{tot}})$.</li>
+    <li><strong>Bounded-Kernel 108×108 Grid Stamping:</strong> Each active blast ($t \ge t_{0,k}$) stamps its radial core and wind-stretched plume only onto grid cells within its local bounding box, enabling real-time rendering up to 500 overlapping blasts.</li>
+  </ul>
+
+  <!-- SECTION 3 -->
+  <h2>3. Embedded Reference Parameters</h2>
+  <h3>3.1 Munition Impact Profiles (<code>IMPACT_PROFILES</code>)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Profile</th>
+          <th>Default Mass (kg)</th>
+          <th>TNT / RDX Ratio</th>
+          <th>Pb / Cu / Zn / Fe (g)</th>
+          <th>Plastic / Bakelite (g)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>TM-62M Anti-Tank</strong></td><td>7.50 kg</td><td>45% / 55%</td><td>18 / 42 / 35 / 1,850 g</td><td>140 g</td></tr>
+        <tr><td><strong>PMN-2 Anti-Personnel</strong></td><td>0.10 kg</td><td>40% / 60%</td><td>3.5 / 8 / 6 / 35 g</td><td>310 g</td></tr>
+        <tr><td><strong>Custom Scalable</strong></td><td>15.0 kg (0.05–25)</td><td>50% / 50%</td><td>32 / 75 / 60 / 3,600 g (scaled)</td><td>180 g (scaled)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>3.2 Soil &amp; Biome Presets (<code>ENVIRONMENTS</code>)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Biome</th>
+          <th>Organic Carbon ($f_{oc}$)</th>
+          <th>Bulk Density ($\rho_b$) / Porosity ($\theta$)</th>
+          <th>Water Table ($z_{\text{WT}}$)</th>
+          <th>Default Rain / Wind</th>
+          <th>Retardation $R_{\text{TNT}}$ / $R_{\text{RDX}}$</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Chernozem (Black Earth)</strong></td><td>5.5%</td><td>1.25 g/cm³ / 0.48</td><td>3.6 m</td><td>580 mm / 4.8 m/s</td><td><strong>44.0</strong> / <strong>8.2</strong></td></tr>
+        <tr><td><strong>Sandy / Permeable</strong></td><td>0.8%</td><td>1.55 g/cm³ / 0.40</td><td>2.5 m</td><td>780 mm / 5.5 m/s</td><td><strong>10.3</strong> / <strong>2.6</strong></td></tr>
+        <tr><td><strong>Wetland / Floodplain</strong></td><td>7.0%</td><td>1.05 g/cm³ / 0.58</td><td>0.95 m</td><td>1150 mm / 3.5 m/s</td><td><strong>39.0</strong> / <strong>7.3</strong></td></tr>
+        <tr><td><strong>Semi-Arid Dryland</strong></td><td>1.0%</td><td>1.48 g/cm³ / 0.42</td><td>6.4 m</td><td>240 mm / 8.2 m/s</td><td><strong>11.6</strong> / <strong>2.8</strong></td></tr>
+        <tr><td><strong>Temperate Forest</strong></td><td>4.5%</td><td>1.18 g/cm³ / 0.50</td><td>3.1 m</td><td>860 mm / 2.4 m/s</td><td><strong>32.9</strong> / <strong>6.3</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 4 -->
+  <h2>4. Key Simplifications &amp; Roadmap to Coupled Cellular/PDE Modeling</h2>
+  <ol>
+    <li><strong>No Seasonal Hydrological Cycling:</strong> Rainfall is currently treated as a steady annual mean rather than storm pulses or freeze-thaw cycles (which accelerate spring snowmelt leaching).</li>
+    <li><strong>Simplified Dilution Volume in Groundwater:</strong> Aquifer RDX concentrations use a parameterized mixing volume rather than solving 3D Darcy flow + longitudinal/transverse dispersivity ($\alpha_L, \alpha_T$).</li>
+    <li><strong>No Multi-Contaminant Synergistic Toxicity:</strong> Biological suppression combines TNT, RDX, and metal terms multiplicatively; real-world "cocktail" interactions with PAHs and microplastics remain an active research frontier.</li>
+    <li><strong>Path to Cellular PDE Upgrade:</strong> Because the simulation already separates the physics layer (<code>computeScenarioState</code> / <code>buildLandscapeGrid</code>) from the 2D/3D renderers, future versions can swap in a WebAssembly or WebGPU 2D/3D finite-difference ADR solver without rewriting the visualization UI.</li>
+  </ol>
+
+  <footer>
+    <span>Peace Engineering · Unverified Proof-of-Concept Documentation</span>
+    <div>
+      <a href="index.html">← Return to Simulation</a> &nbsp;·&nbsp;
+      <a href="verification.html">Proceed to Verification &amp; ROM Guide →</a>
+    </div>
+  </footer>
+</main>
+</body>
+</html>
