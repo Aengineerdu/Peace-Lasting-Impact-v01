@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Peace Engineering: Long-Term Environmental Impact Simulation</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+<style>
+  :root {
+    --bg: #0b1017;
+    --panel: rgba(15, 22, 33, 0.92);
+    --panel-solid: #0f1621;
+    --panel-2: #151f2e;
+    --border: rgba(148, 163, 184, 0.18);
+    --border-strong: rgba(148, 163, 184, 0.34);
+    --text: #e6edf6;
+    --muted: #93a4bc;
+    --dim: #64748b;
+    --tnt: #f59e0b;
+    --rdx: #38bdf8;
+    --metal: #d946ef;
+    --bio: #34d399;
+    --veg: #84cc16;
+    --dust: #d6b98c;
+    --known: #22c55e;
+    --partial: #f59e0b;
+    --unknown: #f43f5e;
+    --accent: #60a5fa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  /* Layout */
+  .app {
+    display: grid;
+    grid-template-rows: 52px 1fr 208px;
+    grid-template-columns: 300px 1fr 330px;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Header */
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: var(--panel-solid);
+    border-bottom: 1px solid var(--border);
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #0ea5e9, #10b981);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px; color: #06131c;
+    letter-spacing: -0.5px;
+  }
+  .brand h1 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .brand span {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .segmented {
+    display: inline-flex;
+    background: #0a0f18;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+  }
+  .segmented button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 5px 11px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .segmented button.active {
+    background: #1e2d42;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+  }
+  .btn-subtle {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn-subtle:hover { background: #1e2c40; border-color: var(--border-strong); }
+
+  /* Left Control Panel */
+  aside.controls {
+    grid-row: 2 / 4;
+    grid-column: 1;
+    background: var(--panel-solid);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px 14px 20px;
+  }
+  .scenario-tabs {
+    display: none;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .scenario-tabs.visible { display: flex; }
+  .scenario-tab {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #0d1420;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .scenario-tab.active-a { border-color: #38bdf8; color: #38bdf8; background: rgba(56,189,248,0.1); }
+  .scenario-tab.active-b { border-color: #f59e0b; color: #f59e0b; background: rgba(245,158,11,0.1); }
+
+  .section {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section:last-child { border-bottom: none; }
+  .section-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  label.field {
+    display: block;
+    margin-bottom: 9px;
+  }
+  label.field:last-child { margin-bottom: 0; }
+  .field-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .field-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #cbd5e1;
+    font-size: 11.5px;
+  }
+  select {
+    width: 100%;
+    background: #0a1019;
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 4px;
+  }
+  .profile-desc {
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 8px;
+    margin-top: 6px;
+  }
+
+  .layer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .layer-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #0c131e;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 7px;
+    cursor: pointer;
+    font-size: 11.5px;
+    user-select: none;
+    transition: border-color 0.15s;
+  }
+  .layer-toggle input { accent-color: var(--accent); cursor: pointer; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* 3D Viewport Area */
+  main.viewport-wrap {
+    grid-row: 2;
+    grid-column: 2;
+    position: relative;
+    background: radial-gradient(circle at 50% 35%, #162235 0%, #090e15 80%);
+    overflow: hidden;
+    display: flex;
+  }
+  .viewport-pane {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+  }
+  .viewport-pane.hidden { display: none; }
+  .viewport-pane + .viewport-pane {
+    border-left: 2px solid rgba(148,163,184,0.28);
+  }
+  .viewport-pane canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .pane-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(11, 16, 23, 0.84);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 6px 10px;
+    pointer-events: none;
+    max-width: calc(100% - 20px);
+  }
+  .pane-badge .tag {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .pane-badge .title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .pane-badge .sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .viewport-hud {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(11, 16, 23, 0.82);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .legend-float {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(11, 16, 23, 0.84);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 11px;
+    pointer-events: none;
+  }
+  .legend-row {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 3px;
+  }
+  .legend-row:last-child { margin-bottom: 0; }
+
+  /* Right Inspector Panel */
+  aside.inspector {
+    grid-row: 2 / 4;
+    grid-column: 3;
+    background: var(--panel-solid);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .inspector-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: #0c121c;
+  }
+  .inspector-tabs button {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: 9px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .inspector-tabs button.active {
+    color: #fff;
+    border-bottom-color: var(--accent);
+    background: rgba(96, 165, 250, 0.06);
+  }
+  .inspector-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px 18px;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: #0c131e;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 9px;
+  }
+  .kpi .k-label { font-size: 10.5px; color: var(--muted); }
+  .kpi .k-val {
+    font-size: 15px;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-top: 2px;
+  }
+  .kpi .k-sub { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .kpi .k-b {
+    font-size: 11px;
+    color: #f59e0b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-top: 2px;
+  }
+
+  .bar-metric { margin-bottom: 10px; }
+  .bar-metric-head {
+    display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 3px;
+  }
+  .bar-track {
+    height: 7px;
+    background: #0a0f18;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.15s ease-out;
+  }
+
+  .conf-card {
+    background: #0c131e;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--known);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 9px;
+  }
+  .conf-card.partial { border-left-color: var(--partial); }
+  .conf-card.unknown { border-left-color: var(--unknown); }
+  .conf-badge {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+  }
+  .conf-badge.known { background: rgba(34,197,94,0.16); color: #4ade80; }
+  .conf-badge.partial { background: rgba(245,158,11,0.16); color: #fbbf24; }
+  .conf-badge.unknown { background: rgba(244,63,94,0.16); color: #fb7185; }
+  .conf-card h4 { font-size: 12px; font-weight: 600; margin-bottom: 3px; color: #f1f5f9; }
+  .conf-card p { font-size: 11.2px; color: var(--muted); }
+  .conf-card .cite { font-size: 10px; color: var(--dim); margin-top: 4px; font-style: italic; }
+
+  /* Bottom Timeline + Charts Bar */
+  section.bottom-dock {
+    grid-row: 3;
+    grid-column: 2;
+    background: var(--panel-solid);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-rows: 46px 1fr;
+    overflow: hidden;
+  }
+  .timeline-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    background: #0c121c;
+  }
+  .play-btn {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: #06131c;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+  }
+  .play-btn:hover { filter: brightness(1.1); }
+  .year-readout {
+    min-width: 96px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .timeline-slider { flex: 1; }
+  .milestone-btns { display: flex; gap: 4px; }
+  .milestone-btns button {
+    background: #131d2c;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+  .milestone-btns button:hover { color: #fff; border-color: var(--border-strong); }
+
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 8px 12px;
+    height: 100%;
+    overflow: hidden;
+  }
+  .chart-box {
+    background: #0b111a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px 4px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 3px;
+  }
+  .chart-legend {
+    display: flex; gap: 8px; font-size: 10px; font-weight: 400; color: var(--muted);
+  }
+  .chart-canvas-wrap { flex: 1; position: relative; min-height: 0; }
+  .chart-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.22); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,0.4); }
+
+  .offline-warn {
+    position: fixed; inset: 0; background: #0b1017; z-index: 999;
+    display: none; place-items: center; padding: 24px; text-align: center;
+  }
+  .offline-warn.show { display: grid; }
+</style>
+</head>
+<body>
+
+<div class="offline-warn" id="offlineWarn">
+  <div style="max-width:460px; background:#111927; border:1px solid #334155; padding:24px; border-radius:12px;">
+    <h2 style="margin-bottom:8px;">Three.js CDN Unavailable</h2>
+    <p style="color:#94a3b8;">This self-contained HTML file loads Three.js from jsDelivr CDN. Please connect to the internet and reload the page.</p>
+  </div>
+</div>
+
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge">PE</div>
+      <div>
+        <h1>Peace Engineering: Lasting Environmental Impacts</h1>
+        <span>Multi-year chemical, hydrogeological &amp; biological crater simulation (0–30 Years)</span>
+      </div>
+    </div>
+    <div class="header-controls">
+      <div class="segmented" id="viewModeToggle">
+        <button class="active" data-mode="single">Single View</button>
+        <button data-mode="compare">Compare A vs. B</button>
+      </div>
+      <button class="btn-subtle" id="syncCamBtn" style="display:none;" title="Link camera rotation in Compare mode">Sync Cameras: ON</button>
+      <button class="btn-subtle" id="resetCamBtn">Reset Camera</button>
+    </div>
+  </header>
+
+  <!-- LEFT CONTROLS -->
+  <aside class="controls">
+    <div class="scenario-tabs" id="scenarioTabs">
+      <button class="scenario-tab active-a" data-slot="A">Editing Scenario A</button>
+      <button class="scenario-tab" data-slot="B">Editing Scenario B</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>1. Impact Profile (Pluggable)</span>
+        <span id="slotLabel" style="color:#38bdf8;">Scenario A</span>
+      </div>
+      <label class="field">
+        <div class="field-header"><span>Munition / Event Preset</span></div>
+        <select id="profileSelect"></select>
+      </label>
+      <label class="field">
+        <div class="field-header">
+          <span>Explosive Mass (TNT-eq)</span>
+          <span class="field-val" id="massVal">7.50 kg</span>
+        </div>
+        <input type="range" id="massSlider" min="0.05" max="25" step="0.05" value="7.5" />
+      </label>
+      <label class="field">
+        <div class="field-header"><span>Detonation Efficiency (CRREL)</span></div>
+        <select id="detonationMode">
+          <option value="low_order">Low-Order / Blow-in-Place (~8% unconsumed residue)</option>
+          <option value="high_order">High-Order Complete (&lt;0.002% energetic residue)</option>
+        </select>
+      </label>
+      <div class="profile-desc" id="profileDesc"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span>2. Environment &amp; Soil Biome</span></div>
+      <label class="field">
+        <div class="field-header"><span>Biome Preset</span></div>
+        <select id="envSelect"></select>
+      </label>
+      <div class="profile-desc" id="envDesc"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span>3. Climate: Water &amp; Wind</span></div>
+      <label class="field">
+        <div class="field-header">
+          <span>Annual Rainfall</span>
+          <span class="field-val" id="rainVal">620 mm/yr</span>
+        </div>
+        <input type="range" id="rainSlider" min="100" max="2000" step="20" value="620" />
+      </label>
+      <label class="field">
+        <div class="field-header">
+          <span>Mean Wind Speed</span>
+          <span class="field-val" id="windSpeedVal">4.5 m/s</span>
+        </div>
+        <input type="range" id="windSpeedSlider" min="0" max="15" step="0.5" value="4.5" />
+      </label>
+      <label class="field">
+        <div class="field-header">
+          <span>Wind Direction</span>
+          <span class="field-val" id="windDirVal">65° (ENE)</span>
+        </div>
+        <input type="range" id="windDirSlider" min="0" max="355" step="5" value="65" />
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span>4. Visual Layers</span></div>
+      <div class="layer-grid">
+        <label class="layer-toggle"><input type="checkbox" id="lyrTnt" checked /><span class="dot" style="background:var(--tnt)"></span>TNT / ADNT</label>
+        <label class="layer-toggle"><input type="checkbox" id="lyrRdx" checked /><span class="dot" style="background:var(--rdx)"></span>RDX Plume</label>
+        <label class="layer-toggle"><input type="checkbox" id="lyrMetal" checked /><span class="dot" style="background:var(--metal)"></span>Heavy Metals</label>
+        <label class="layer-toggle"><input type="checkbox" id="lyrWater" checked /><span class="dot" style="background:#0284c7"></span>Water Table</label>
+        <label class="layer-toggle"><input type="checkbox" id="lyrVeg" checked /><span class="dot" style="background:var(--veg)"></span>Vegetation</label>
+        <label class="layer-toggle"><input type="checkbox" id="lyrDust" checked /><span class="dot" style="background:var(--dust)"></span>Wind Dust</label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 3D VIEWPORT(S) -->
+  <main class="viewport-wrap">
+    <div class="viewport-pane" id="paneA">
+      <div class="pane-badge" id="badgeA"></div>
+      <div class="legend-float" id="legendFloat">
+        <div class="legend-row"><span class="dot" style="background:var(--tnt)"></span>TNT / 2-ADNT (bound topsoil)</div>
+        <div class="legend-row"><span class="dot" style="background:var(--rdx)"></span>RDX (mobile leaching plume)</div>
+        <div class="legend-row"><span class="dot" style="background:var(--metal)"></span>Pb / Cu / Zn (persistent metals)</div>
+        <div class="legend-row"><span class="dot" style="background:var(--veg)"></span>Vegetation / Ecological cover</div>
+      </div>
+    </div>
+    <div class="viewport-pane hidden" id="paneB">
+      <div class="pane-badge" id="badgeB"></div>
+    </div>
+    <div class="viewport-hud">Drag to orbit · Scroll to zoom · Right-drag to pan · Block = 24 m × 24 m × 8 m depth</div>
+  </main>
+
+  <!-- RIGHT INSPECTOR -->
+  <aside class="inspector">
+    <div class="inspector-tabs">
+      <button class="active" data-tab="metrics">Live Metrics</button>
+      <button data-tab="science">Known vs. Unknown</button>
+      <button data-tab="biology">Soil &amp; Biology</button>
+    </div>
+    <div class="inspector-body">
+      <div class="tab-pane active" id="tab-metrics"></div>
+      <div class="tab-pane" id="tab-science"></div>
+      <div class="tab-pane" id="tab-biology"></div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM TIMELINE & CHARTS -->
+  <section class="bottom-dock">
+    <div class="timeline-bar">
+      <button class="play-btn" id="playBtn" title="Play / Pause multi-year simulation">▶</button>
+      <div class="year-readout" id="yearReadout">Year 0.0</div>
+      <input type="range" class="timeline-slider" id="timeSlider" min="0" max="30" step="0.05" value="2.5" />
+      <div class="milestone-btns">
+        <button data-yr="0.05">Day 18</button>
+        <button data-yr="1">Yr 1</button>
+        <button data-yr="5">Yr 5</button>
+        <button data-yr="15">Yr 15</button>
+        <button data-yr="30">Yr 30</button>
+      </div>
+      <select id="speedSelect" style="width:70px; padding:3px 5px; font-size:11px;">
+        <option value="1">1 yr/s</option>
+        <option value="2.5" selected>2.5 yr/s</option>
+        <option value="5">5 yr/s</option>
+      </select>
+    </div>
+    <div class="charts-row">
+      <div class="chart-box">
+        <div class="chart-head">
+          <span>Chemical Persistence (0–30 yrs)</span>
+          <div class="chart-legend">
+            <span><span class="dot" style="display:inline-block;background:var(--tnt);vertical-align:middle;margin-right:3px;"></span>TNT/ADNT</span>
+            <span><span class="dot" style="display:inline-block;background:var(--rdx);vertical-align:middle;margin-right:3px;"></span>RDX (GW)</span>
+            <span><span class="dot" style="display:inline-block;background:var(--metal);vertical-align:middle;margin-right:3px;"></span>Metals</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="chemChart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-head">
+          <span>Ecological &amp; Soil Recovery (0–30 yrs)</span>
+          <div class="chart-legend">
+            <span><span class="dot" style="display:inline-block;background:var(--bio);vertical-align:middle;margin-right:3px;"></span>Microbiome</span>
+            <span><span class="dot" style="display:inline-block;background:var(--veg);vertical-align:middle;margin-right:3px;"></span>Vegetation</span>
+            <span style="color:var(--dim);">Shaded = uncertainty</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="bioChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+if (typeof THREE === 'undefined') {
+  document.getElementById('offlineWarn').classList.add('show');
+}
+
+/* ============================================================================
+   1. PLUGGABLE IMPACT PROFILES REGISTRY
+   To add a new war impact (e.g., 152mm artillery shell, cluster submunition,
+   or fuel-air strike), add an entry here following the same schema.
+   ============================================================================ */
+const IMPACT_PROFILES = {
+  tm62m: {
+    id: 'tm62m',
+    name: 'TM-62M Anti-Tank Mine (Russian/Soviet)',
+    shortName: 'TM-62M Anti-Tank',
+    category: 'Anti-Tank Blast Mine',
+    defaultMassKg: 7.5,
+    tntFraction: 0.45,        // TG-40 / TNT variants (40-100% TNT, 0-60% RDX)
+    rdxFraction: 0.55,
+    casingMassKg: 2.0,        // Stamped steel body + MVCh-62 fuze
+    casingMaterial: 'Stamped steel body + Al/brass/Bakelite fuze',
+    heavyMetals: { pbG: 18, cuG: 42, znG: 35, feG: 1850 }, // Primer lead azide, brass/copper, galvanized steel
+    plasticMassG: 140,
+    burialFactor: 1.08,       // Shallowly buried anti-tank mine couples well into soil
+    description: 'Heavy Soviet/Russian anti-tank mine (~7.5 kg TNT / TG-40 fill in steel casing). Creates a pronounced 2–3.5 m crater, deep soil horizon inversion (bombturbation), steel/Pb/Cu/Zn fragment loading, and severe RDX/TNT hotspots if low-order or Blow-in-Place.'
+  },
+  pmn2: {
+    id: 'pmn2',
+    name: 'PMN-2 Anti-Personnel Mine (Russian/Soviet)',
+    shortName: 'PMN-2 Anti-Personnel',
+    category: 'Anti-Personnel Blast Mine',
+    defaultMassKg: 0.10,
+    tntFraction: 0.40,        // TG-40 composite (RDX/TNT)
+    rdxFraction: 0.60,
+    casingMassKg: 0.32,       // Injection-molded plastic / Bakelite body
+    casingMaterial: 'Bakelite/plastic casing + rubber pressure plate + Pb-azide fuze',
+    heavyMetals: { pbG: 3.5, cuG: 8, znG: 6, feG: 35 },
+    plasticMassG: 310,        // High polymer microplastic legacy relative to charge size
+    burialFactor: 0.92,
+    description: 'Common Soviet/Russian plastic-cased anti-personnel mine (~100 g TG-40 RDX/TNT). Creates a small 0.5–0.8 m crater, but shatters into persistent polymer microplastics and leaves concentrated surface RDX/TNT & lead-azide primer hotspots.'
+  },
+  custom: {
+    id: 'custom',
+    name: 'Custom Scalable Charge (0.05 – 25 kg)',
+    shortName: 'Custom Charge',
+    category: 'Scalable Energetic Impact',
+    defaultMassKg: 15.0,
+    tntFraction: 0.50,
+    rdxFraction: 0.50,
+    casingMassKg: 4.5,
+    casingMaterial: 'Configurable steel casing & primary detonator train',
+    heavyMetals: { pbG: 32, cuG: 75, znG: 60, feG: 3600 },
+    plasticMassG: 180,
+    burialFactor: 1.0,
+    description: 'Scalable energetic profile for comparing anti-personnel mines, anti-tank mines, stacked mines, or heavier ordnance impacts under identical environmental and climate conditions.'
+  }
+};
+
+/* ============================================================================
+   2. ENVIRONMENT / SOIL BIOME PRESETS
+   ============================================================================ */
+const ENVIRONMENTS = {
+  chernozem: {
+    id: 'chernozem',
+    name: 'Agricultural Chernozem (Black Earth)',
+    shortName: 'Chernozem Farmland',
+    foc: 0.055,               // 5.5% soil organic carbon (very high humic binding)
+    bulkDensity: 1.25,        // g/cm3
+    porosity: 0.48,
+    ksat: 0.45,               // relative hydraulic permeability
+    waterTableDepth: 3.6,     // meters below surface
+    defaultRain: 580,         // mm/yr
+    defaultWind: 4.8,         // m/s
+    craterKd: 1.12,           // diameter scaling factor
+    craterKh: 0.34,           // depth scaling factor
+    microbialRate: 1.15,      // biologically active soil
+    anaerobicFactor: 0.25,
+    dustSusceptibility: 0.45,
+    vegDensity: 1.0,
+    vegType: 'crop',
+    colors: {
+      topsoil: 0x26211c,
+      subsoil: 0x5c4a38,
+      parent: 0x857159,
+      veg: 0x4d7c2f
+    },
+    description: 'Deep, humus-rich agricultural black earth (e.g., Ukrainian steppe). High organic carbon binds TNT/2-ADNT and heavy metals tightly in the crop root zone, creating long-term food-chain & soil-microbiome stakes.'
+  },
+  sandy: {
+    id: 'sandy',
+    name: 'Sandy / Permeable Soil',
+    shortName: 'Sandy / Permeable',
+    foc: 0.008,               // 0.8% organic carbon (very low sorption!)
+    bulkDensity: 1.55,
+    porosity: 0.40,
+    ksat: 1.45,               // rapid vertical percolation
+    waterTableDepth: 2.5,
+    defaultRain: 780,
+    defaultWind: 5.5,
+    craterKd: 1.28,           // wider, shallower crater in cohesionless sand
+    craterKh: 0.27,
+    microbialRate: 0.55,
+    anaerobicFactor: 0.10,
+    dustSusceptibility: 0.72,
+    vegDensity: 0.45,
+    vegType: 'grass',
+    colors: {
+      topsoil: 0xa68d65,
+      subsoil: 0xc2a878,
+      parent: 0xb0966c,
+      veg: 0x6b8e3d
+    },
+    description: 'Coarse, low-organic permeable sand. Minimal humic sorption allows mobile RDX—and even trace TNT—to leach rapidly downward into shallow groundwater aquifers within 1–4 years.'
+  },
+  wetland: {
+    id: 'wetland',
+    name: 'Wetland / Floodplain',
+    shortName: 'Wetland / Floodplain',
+    foc: 0.070,               // 7.0% organic peat/silt
+    bulkDensity: 1.05,
+    porosity: 0.58,
+    ksat: 0.75,
+    waterTableDepth: 0.95,    // very shallow water table -> crater floods
+    defaultRain: 1150,
+    defaultWind: 3.5,
+    craterKd: 1.32,           // saturated soil couples shockwave strongly
+    craterKh: 0.30,
+    microbialRate: 1.35,
+    anaerobicFactor: 0.85,    // anaerobic conditions accelerate RDX ring cleavage
+    dustSusceptibility: 0.08,
+    vegDensity: 1.15,
+    vegType: 'reed',
+    colors: {
+      topsoil: 0x2b3125,
+      subsoil: 0x3b3f35,
+      parent: 0x52524c,
+      veg: 0x3f7a43
+    },
+    description: 'Saturated floodplain with a <1 m water table. Craters flood immediately, dissolving residues into surface water and shallow aquifers, while anaerobic microbes accelerate RDX breakdown compared to dry soils.'
+  },
+  semiarid: {
+    id: 'semiarid',
+    name: 'Semi-Arid / Dryland Steppe',
+    shortName: 'Semi-Arid Dryland',
+    foc: 0.010,
+    bulkDensity: 1.48,
+    porosity: 0.42,
+    ksat: 0.55,
+    waterTableDepth: 6.4,     // deep groundwater
+    defaultRain: 240,
+    defaultWind: 8.2,
+    craterKd: 1.18,
+    craterKh: 0.31,
+    microbialRate: 0.30,      // slow biological decay in dry soil
+    anaerobicFactor: 0.05,
+    dustSusceptibility: 1.00, // severe wind erosion & downwind dust transport
+    vegDensity: 0.30,
+    vegType: 'shrub',
+    colors: {
+      topsoil: 0x8f7355,
+      subsoil: 0x7d5f44,
+      parent: 0x6b523d,
+      veg: 0x7a8543
+    },
+    description: 'Dry steppe with scarce rain and strong winds. Slow microbial decay keeps surface TNT/RDX and microplastics active for decades, while wind resuspends contaminated crater dust far downwind.'
+  },
+  forest: {
+    id: 'forest',
+    name: 'Temperate Forest / Woodland',
+    shortName: 'Temperate Forest',
+    foc: 0.045,
+    bulkDensity: 1.18,
+    porosity: 0.50,
+    ksat: 0.65,
+    waterTableDepth: 3.1,
+    defaultRain: 860,
+    defaultWind: 2.4,         // canopy dampens surface wind
+    craterKd: 1.08,
+    craterKh: 0.35,
+    microbialRate: 1.10,
+    anaerobicFactor: 0.30,
+    dustSusceptibility: 0.15,
+    vegDensity: 1.25,
+    vegType: 'tree',
+    colors: {
+      topsoil: 0x362a1f,
+      subsoil: 0x634b35,
+      parent: 0x7a6855,
+      veg: 0x2d6a36
+    },
+    description: 'Humus-rich woodland soil (analogous to Verdun bombturbation studies). Canopy limits wind dust, while crater depressions trap leaf litter and moisture—permanently altering soil pH and horizon structure for >100 years.'
+  }
+};
+
+/* ============================================================================
+   3. SCIENTIFIC FATE, TRANSPORT & BIOLOGICAL MODEL (0 - 30 YEARS)
+   Grounded in EPA Fact Sheets (Koc TNT=300, RDX=50), CRREL deposition ratios,
+   Hopkinson-Cranz crater scaling, and Hupy & Schaetzl bombturbation dynamics.
+   ============================================================================ */
+function computeScenarioState(cfg, year) {
+  const prof = IMPACT_PROFILES[cfg.profileId];
+  const env = ENVIRONMENTS[cfg.envId];
+  const W = Math.max(0.05, cfg.massKg);
+  const scaleMassRatio = W / prof.defaultMassKg;
+
+  // 1. Physical Crater Geometry (Hopkinson-Cranz cube-root scaling)
+  const w13 = Math.cbrt(W);
+  const rainWetFactor = 0.94 + 0.14 * Math.min(1, cfg.rainMm / 1200);
+  const craterRadius0 = 0.5 * env.craterKd * prof.burialFactor * rainWetFactor * w13;
+  const craterDepth0 = Math.min(3.8, env.craterKh * prof.burialFactor * rainWetFactor * w13);
+  const rimHeight0 = craterDepth0 * 0.28;
+
+  // Gradual 30-year geomorphic slumping (wider, slightly shallower over decades)
+  const slump = 1 - Math.exp(-year / (env.id === 'sandy' ? 8 : 18));
+  const craterRadius = craterRadius0 * (1 + 0.14 * slump);
+  const craterDepth = craterDepth0 * (1 - 0.24 * slump);
+  const rimHeight = rimHeight0 * (1 - 0.32 * slump);
+  const displacedVolM3 = (Math.PI / 3) * craterRadius0 * craterRadius0 * craterDepth0 * 1.4;
+
+  // 2. Initial Deposited Mass (CRREL High-Order vs Low-Order/BIP)
+  const isLowOrder = cfg.detonationMode === 'low_order';
+  const residueFraction = isLowOrder ? 0.08 : 0.000018; // 8% vs 0.0018% (CRREL)
+  const totalResidueG = W * 1000 * residueFraction;
+  const tntInitG = totalResidueG * prof.tntFraction;
+  const rdxInitG = totalResidueG * prof.rdxFraction;
+
+  // Heavy metals scale with casing/charge mass (do NOT vanish in high-order!)
+  const metalScale = Math.pow(scaleMassRatio, 0.72);
+  const pbG = prof.heavyMetals.pbG * metalScale;
+  const cuG = prof.heavyMetals.cuG * metalScale;
+  const znG = prof.heavyMetals.znG * metalScale;
+  const totalToxicMetalG = pbG + cuG + znG;
+  const plasticG = prof.plasticMassG * Math.pow(scaleMassRatio, 0.5);
+
+  // Affected topsoil mass in crater + ejecta ring (kg)
+  const affectedRadius = Math.max(1.2, craterRadius0 * 2.4);
+  const topsoilMassKg = Math.PI * affectedRadius * affectedRadius * 0.25 * (env.bulkDensity * 1000);
+
+  // 3. Soil Sorption & Retardation (EPA Koc)
+  const Koc_TNT = 300; // mL/g
+  const Koc_RDX = 50;  // mL/g
+  const Kd_TNT = Koc_TNT * env.foc;
+  const Kd_RDX = Koc_RDX * env.foc;
+  const R_TNT = 1 + (env.bulkDensity / env.porosity) * Kd_TNT;
+  const R_RDX = 1 + (env.bulkDensity / env.porosity) * Kd_RDX;
+
+  // Effective water table depth adjusts slightly with rainfall
+  const waterTableDepth = Math.max(0.55, Math.min(7.2, env.waterTableDepth - (cfg.rainMm - env.defaultRain) / 1400));
+
+  // Net infiltration velocity (m/yr)
+  const poreWaterVel = Math.max(0.08, (cfg.rainMm / 1000) * 0.42 * env.ksat / env.porosity);
+  const vTnt = poreWaterVel / R_TNT;
+  const vRdx = poreWaterVel / R_RDX;
+
+  // 4. Chemical Transformation & Persistence Over Time
+  // TNT parent decays relatively quickly into 2-ADNT / 4-ADNT bound humic residues
+  const moistureFactor = 0.35 + 0.85 * Math.min(1, cfg.rainMm / 700);
+  const kTntParent = 0.55 * env.microbialRate * moistureFactor; // /yr
+  const kAdntBound = 0.085 * env.microbialRate * moistureFactor; // persistent bound metabolites
+
+  // Low-order chunks act as a slow-release dissolution source over several years
+  const dissolveRate = isLowOrder ? (0.35 + 0.55 * (cfg.rainMm / 800)) : 3.5;
+  const solidRemainingFrac = Math.exp(-dissolveRate * year);
+
+  // Topsoil TNT + 2-ADNT/4-ADNT concentration (mg/kg)
+  const tntParentFrac = solidRemainingFrac * 0.65 + (1 - solidRemainingFrac) * Math.exp(-kTntParent * year);
+  const adntFrac = (1 - Math.exp(-kTntParent * year)) * Math.exp(-kAdntBound * year) * 0.62;
+  const tntTotalMgKg = ((tntInitG * 1000) / topsoilMassKg) * (tntParentFrac + adntFrac);
+  const tntPeakMgKg = (tntInitG * 1000) / topsoilMassKg;
+
+  // RDX degradation is slow in aerobic soil, faster in anaerobic wetlands
+  const kRdx = (0.045 + 0.24 * env.anaerobicFactor) * env.microbialRate * moistureFactor;
+  const rdxRemainingFrac = Math.exp(-kRdx * year);
+
+  // Vertical leaching front depth (m)
+  const tntDepthM = Math.min(waterTableDepth + 0.3, craterDepth0 * 0.65 + vTnt * year);
+  const rdxDepthM = Math.min(7.6, craterDepth0 * 0.65 + vRdx * year);
+  const rdxReachedGW = rdxDepthM >= waterTableDepth;
+
+  // RDX Groundwater plume concentration (µg/L) & lateral spread (m)
+  let rdxGwUgL = 0;
+  let rdxLateralM = craterRadius * 1.15;
+  if (rdxReachedGW) {
+    const yrsInGW = Math.max(0, (rdxDepthM - waterTableDepth) / Math.max(0.05, vRdx));
+    const gwArrivalPulse = 1 - Math.exp(-yrsInGW * 1.1);
+    const gwDilutionVolL = Math.max(8000, 12000 + yrsInGW * cfg.rainMm * 18 * env.ksat);
+    // Fraction of RDX that leached downward rather than degraded in vadose zone
+    const leachedMassUg = rdxInitG * 1e6 * rdxRemainingFrac * gwArrivalPulse * 0.38;
+    rdxGwUgL = leachedMassUg / gwDilutionVolL;
+    rdxLateralM = Math.min(10.5, craterRadius * 1.2 + yrsInGW * (0.28 + 0.35 * env.ksat) * (0.5 + cfg.rainMm / 1200));
+  } else {
+    rdxLateralM = Math.min(6.0, craterRadius * 1.1 + rdxDepthM * 0.35);
+  }
+
+  // Heavy Metals (Pb, Cu, Zn) — DO NOT BIODEGRADE; minor downward bioturbation/erosion only
+  const metalMgKg = ((totalToxicMetalG * 1000) / topsoilMassKg) * (0.92 + 0.08 * Math.exp(-year / 40));
+  const metalDepthM = Math.min(2.2, craterDepth0 * 0.75 + 0.015 * year * env.ksat);
+
+  // Wind-driven dust plume extent (m downwind)
+  const dryness = Math.max(0.1, 1 - Math.min(1, cfg.rainMm / 1300));
+  const windFactor = (cfg.windSpeed / 10) * env.dustSusceptibility * dryness;
+  const dustPlumeLengthM = Math.min(11.5, craterRadius * 1.3 + windFactor * (2.5 + Math.min(8, year * 0.65)));
+
+  // 5. Biological & Ecological Impact (0 - 100% of pre-blast baseline)
+  // Acute blast sterilization + chronic chemical inhibition
+  const tntTox = Math.min(1, Math.log10(1 + tntTotalMgKg * 0.8) / 3.2);
+  const metalTox = Math.min(0.45, Math.log10(1 + metalMgKg * 0.35) / 4.0); // permanent ceiling reduction
+  const rdxPhytotox = Math.min(0.35, Math.log10(1 + (rdxInitG * 1000 / topsoilMassKg) * rdxRemainingFrac * 0.5) / 3.5);
+
+  // Microbiome recovery (fast initial collapse, logistic rebound limited by persistent metals & residual TNT)
+  const microBaseRecovery = 1 - Math.exp(-year / (2.8 / env.microbialRate));
+  const microbiomePct = Math.max(4, Math.min(100,
+    (12 + 88 * microBaseRecovery) * (1 - 0.58 * tntTox) * (1 - 0.42 * metalTox)
+  ));
+
+  // Vegetation & root-zone cover recovery inside/around crater
+  const vegBaseRecovery = 1 - Math.exp(-year / (5.5 / Math.max(0.35, env.vegDensity * moistureFactor)));
+  const vegetationPct = Math.max(0, Math.min(100,
+    (100 * vegBaseRecovery) * (1 - 0.62 * tntTox) * (1 - 0.38 * rdxPhytotox) * (1 - 0.32 * metalTox)
+  ));
+
+  // Crater pooling water depth (m)
+  const craterWaterDepth = (waterTableDepth < craterDepth)
+    ? (craterDepth - waterTableDepth + 0.12)
+    : (cfg.rainMm > 650 && env.ksat < 0.9 ? Math.min(craterDepth * 0.45, (cfg.rainMm - 650) / 2800) : 0);
+
+  // Normalized 0..1 visual intensities
+  const tntNorm = Math.min(1, Math.log10(1 + tntTotalMgKg) / 3.3);
+  const rdxNorm = Math.min(1, Math.log10(1 + rdxGwUgL * 0.8 + (rdxInitG * 1000 / topsoilMassKg) * rdxRemainingFrac * 0.25) / 3.2);
+  const metalNorm = Math.min(1, Math.log10(1 + metalMgKg * 1.5) / 3.0);
+
+  return {
+    year, W, prof, env, isLowOrder,
+    craterRadius, craterDepth, rimHeight, craterRadius0, craterDepth0, displacedVolM3,
+    tntTotalMgKg, tntPeakMgKg, tntDepthM, tntNorm,
+    rdxGwUgL, rdxDepthM, rdxLateralM, rdxReachedGW, rdxRemainingFrac, rdxNorm,
+    metalMgKg, metalDepthM, metalNorm, pbG, cuG, znG, plasticG,
+    waterTableDepth, craterWaterDepth, dustPlumeLengthM, windFactor,
+    microbiomePct, vegetationPct,
+    R_TNT, R_RDX
+  };
+}
+
+/* ============================================================================
+   4. LIGHTWEIGHT ORBIT CONTROLLER (Zero external dependencies)
+   ============================================================================ */
+class SimpleOrbit {
+  constructor(camera, domElement, onChange) {
+    this.camera = camera;
+    this.dom = domElement;
+    this.onChange = onChange;
+    this.target = new THREE.Vector3(0, -1.6, 0);
+    this.spherical = new THREE.Spherical(29, Math.PI * 0.34, Math.PI * 0.24);
+    this.minRadius = 11;
+    this.maxRadius = 56;
+    this.dragging = false;
+    this.mode = 'rotate';
+    this.lastX = 0; this.lastY = 0;
+
+    this.dom.addEventListener('pointerdown', (e) => {
+      this.dragging = true;
+      this.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rotate';
+      this.lastX = e.clientX; this.lastY = e.clientY;
+      this.dom.setPointerCapture(e.pointerId);
+    });
+    this.dom.addEventListener('pointermove', (e) => {
+      if (!this.dragging) return;
+      const dx = e.clientX - this.lastX;
+      const dy = e.clientY - this.lastY;
+      this.lastX = e.clientX; this.lastY = e.clientY;
+      if (this.mode === 'rotate') {
+        this.spherical.theta -= dx * 0.007;
+        this.spherical.phi = Math.max(0.18, Math.min(Math.PI * 0.49, this.spherical.phi - dy * 0.007));
+      } else {
+        const panScale = this.spherical.radius * 0.0014;
+        const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 0);
+        const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 1);
+        this.target.addScaledVector(right, -dx * panScale);
+        this.target.addScaledVector(up, dy * panScale);
+      }
+      this.update();
+      if (this.onChange) this.onChange(this);
+    });
+    this.dom.addEventListener('pointerup', () => { this.dragging = false; });
+    this.dom.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.dom.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.spherical.radius = Math.max(this.minRadius, Math.min(this.maxRadius, this.spherical.radius * (1 + e.deltaY * 0.001)));
+      this.update();
+      if (this.onChange) this.onChange(this);
+    }, { passive: false });
+
+    this.update();
+  }
+  copyFrom(other) {
+    this.spherical.copy(other.spherical);
+    this.target.copy(other.target);
+    this.update();
+  }
+  reset() {
+    this.target.set(0, -1.6, 0);
+    this.spherical.set(29, Math.PI * 0.34, Math.PI * 0.24);
+    this.update();
+  }
+  update() {
+    const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+    this.camera.position.copy(this.target).add(offset);
+    this.camera.lookAt(this.target);
+  }
+}
+
+/* ============================================================================
+   5. 3D DIORAMA SCENE CLASS (24m x 24m Terrain + 8m Subsurface Cutaway)
+   ============================================================================ */
+class CraterDiorama {
+  constructor(containerEl, onOrbitChange) {
+    this.container = containerEl;
+    this.size = 24;
+    this.depth = 8;
+    this.segs = 88;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.2, 200);
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.container.insertBefore(this.renderer.domElement, this.container.firstChild);
+
+    this.orbit = new SimpleOrbit(this.camera, this.renderer.domElement, onOrbitChange);
+
+    // Lighting
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72);
+    this.scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff7ed, 1.05);
+    sun.position.set(16, 26, 14);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
+    sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+    this.scene.add(sun);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.32);
+    rimLight.position.set(-18, 10, -14);
+    this.scene.add(rimLight);
+
+    this._buildTerrain();
+    this._buildSubsurfaceBlock();
+    this._buildWaterAndPool();
+    this._buildPlumes();
+    this._buildVegetation();
+    this._buildWindDust();
+    this._buildScaleFrame();
+
+    this.resize();
+  }
+
+  _buildTerrain() {
+    this.terrainGeo = new THREE.PlaneGeometry(this.size, this.size, this.segs, this.segs);
+    this.terrainGeo.rotateX(-Math.PI / 2);
+    const count = this.terrainGeo.attributes.position.count;
+    this.terrainColors = new Float32Array(count * 3);
+    this.terrainGeo.setAttribute('color', new THREE.BufferAttribute(this.terrainColors, 3));
+
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0.04,
+      flatShading: false
+    });
+    this.terrainMesh = new THREE.Mesh(this.terrainGeo, mat);
+    this.terrainMesh.receiveShadow = true;
+    this.scene.add(this.terrainMesh);
+  }
+
+  _buildSubsurfaceBlock() {
+    // 4 cutaway vertical walls (semi-transparent so subsurface plumes show through!)
+    const wallMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.95,
+      metalness: 0.0,
+      transparent: true,
+      opacity: 0.76,
+      side: THREE.DoubleSide
+    });
+    this.walls = [];
+    const half = this.size / 2;
+    const dirs = [
+      { pos: [0, -this.depth / 2, half], rotY: 0 },
+      { pos: [0, -this.depth / 2, -half], rotY: Math.PI },
+      { pos: [half, -this.depth / 2, 0], rotY: Math.PI / 2 },
+      { pos: [-half, -this.depth / 2, 0], rotY: -Math.PI / 2 }
+    ];
+    dirs.forEach((d) => {
+      const g = new THREE.PlaneGeometry(this.size, this.depth, this.segs, 10);
+      const cols = new Float32Array(g.attributes.position.count * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      const m = new THREE.Mesh(g, wallMat);
+      m.position.set(...d.pos);
+      m.rotation.y = d.rotY;
+      this.scene.add(m);
+      this.walls.push(m);
+    });
+
+    // Bottom bedrock floor
+    const botGeo = new THREE.PlaneGeometry(this.size, this.size);
+    botGeo.rotateX(Math.PI / 2);
+    const botMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 1, side: THREE.DoubleSide });
+    const bot = new THREE.Mesh(botGeo, botMat);
+    bot.position.y = -this.depth;
+    this.scene.add(bot);
+  }
+
+  _buildWaterAndPool() {
+    // Subsurface Water Table Plane
+    const wtGeo = new THREE.PlaneGeometry(this.size - 0.12, this.size - 0.12);
+    wtGeo.rotateX(-Math.PI / 2);
+    const wtMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7,
+      transparent: true,
+      opacity: 0.30,
+      roughness: 0.25,
+      metalness: 0.1,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    this.waterTableMesh = new THREE.Mesh(wtGeo, wtMat);
+    this.waterTableMesh.position.y = -3.5;
+    this.scene.add(this.waterTableMesh);
+
+    // Crater pooled water disc
+    const poolGeo = new THREE.CircleGeometry(1, 36);
+    poolGeo.rotateX(-Math.PI / 2);
+    this.poolMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.65,
+      roughness: 0.18,
+      metalness: 0.15
+    });
+    this.poolMesh = new THREE.Mesh(poolGeo, this.poolMat);
+    this.poolMesh.visible = false;
+    this.scene.add(this.poolMesh);
+  }
+
+  _buildPlumes() {
+    // 1. TNT / 2-ADNT Shallow Bound Zone (amber translucent dome + particles)
+    const tntGeo = new THREE.SphereGeometry(1, 24, 16);
+    this.tntMat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false
+    });
+    this.tntMesh = new THREE.Mesh(tntGeo, this.tntMat);
+    this.scene.add(this.tntMesh);
+
+    // 2. RDX Mobile Leaching Column + Aquifer Plume (cyan translucent shells + particles)
+    this.rdxGroup = new THREE.Group();
+    const colGeo = new THREE.CylinderGeometry(0.65, 1.0, 1, 24, 1, false);
+    this.rdxColMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false
+    });
+    this.rdxColMesh = new THREE.Mesh(colGeo, this.rdxColMat);
+    this.rdxGroup.add(this.rdxColMesh);
+
+    const gwGeo = new THREE.SphereGeometry(1, 28, 16);
+    this.rdxGwMat = new THREE.MeshBasicMaterial({
+      color: 0x0ea5e9,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false
+    });
+    this.rdxGwMesh = new THREE.Mesh(gwGeo, this.rdxGwMat);
+    this.rdxGroup.add(this.rdxGwMesh);
+
+    // RDX subsurface particle cloud
+    const rdxPCount = 260;
+    const rdxPos = new Float32Array(rdxPCount * 3);
+    this.rdxSeeds = [];
+    for (let i = 0; i < rdxPCount; i++) {
+      this.rdxSeeds.push({
+        a: Math.random() * Math.PI * 2,
+        r: Math.pow(Math.random(), 0.6),
+        d: Math.random(),
+        inGw: i > 110
+      });
+    }
+    const rdxPGeo = new THREE.BufferGeometry();
+    rdxPGeo.setAttribute('position', new THREE.BufferAttribute(rdxPos, 3));
+    this.rdxPMat = new THREE.PointsMaterial({
+      color: 0x7dd3fc, size: 0.22, transparent: true, opacity: 0.72, depthWrite: false
+    });
+    this.rdxPoints = new THREE.Points(rdxPGeo, this.rdxPMat);
+    this.rdxGroup.add(this.rdxPoints);
+    this.scene.add(this.rdxGroup);
+
+    // 3. Heavy Metals (Pb, Cu, Zn, Fe) Persistent Fragments & Root-Zone Halo
+    const mCount = 190;
+    const mPos = new Float32Array(mCount * 3);
+    this.metalSeeds = [];
+    for (let i = 0; i < mCount; i++) {
+      this.metalSeeds.push({
+        a: Math.random() * Math.PI * 2,
+        r: Math.pow(Math.random(), 1.35),
+        d: Math.random()
+      });
+    }
+    const mGeo = new THREE.BufferGeometry();
+    mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+    this.metalMat = new THREE.PointsMaterial({
+      color: 0xe879f9, size: 0.24, transparent: true, opacity: 0.88, depthWrite: false
+    });
+    this.metalPoints = new THREE.Points(mGeo, this.metalMat);
+    this.scene.add(this.metalPoints);
+  }
+
+  _buildVegetation() {
+    // Instanced vegetation tufts/trees across the 24x24m terrain
+    this.vegCount = 340;
+    const geo = new THREE.ConeGeometry(0.26, 0.95, 5);
+    geo.translate(0, 0.45, 0);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.85 });
+    this.vegMesh = new THREE.InstancedMesh(geo, mat, this.vegCount);
+    this.vegMesh.castShadow = false;
+    this.vegSeeds = [];
+    for (let i = 0; i < this.vegCount; i++) {
+      const x = (Math.random() - 0.5) * (this.size - 1.0);
+      const z = (Math.random() - 0.5) * (this.size - 1.0);
+      this.vegSeeds.push({
+        x, z,
+        r: Math.hypot(x, z),
+        baseScale: 0.55 + Math.random() * 0.9,
+        rotY: Math.random() * Math.PI * 2,
+        thresh: Math.random() // stochastic colonization order
+      });
+    }
+    this.scene.add(this.vegMesh);
+  }
+
+  _buildWindDust() {
+    const count = 160;
+    const pos = new Float32Array(count * 3);
+    this.dustSeeds = [];
+    for (let i = 0; i < count; i++) {
+      this.dustSeeds.push({
+        phase: Math.random(),
+        spread: (Math.random() - 0.5) * 2,
+        lift: 0.15 + Math.random() * 1.6
+      });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.dustMat = new THREE.PointsMaterial({
+      color: 0xe2c799, size: 0.19, transparent: true, opacity: 0.55, depthWrite: false
+    });
+    this.dustPoints = new THREE.Points(geo, this.dustMat);
+    this.scene.add(this.dustPoints);
+
+    // Wind direction arrow on corner
+    this.windArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-9.5, 1.4, -9.5), 2.8, 0xe2c799, 0.65, 0.45);
+    this.scene.add(this.windArrow);
+  }
+
+  _buildScaleFrame() {
+    // Crisp wireframe bounding box for the 24x24x8m geological block
+    const boxGeo = new THREE.BoxGeometry(this.size, this.depth, this.size);
+    const edges = new THREE.EdgesGeometry(boxGeo);
+    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
+      color: 0x475569, transparent: true, opacity: 0.45
+    }));
+    line.position.y = -this.depth / 2;
+    this.scene.add(line);
+  }
+
+  _surfaceHeight(x, z, st) {
+    const r = Math.hypot(x, z);
+    const R = st.craterRadius;
+    const D = st.craterDepth;
+    const H = st.rimHeight;
+    // Gentle organic micro-undulation
+    const noise = 0.06 * Math.sin(x * 0.45) * Math.cos(z * 0.42);
+    if (r < R) {
+      // Parabolic crater bowl
+      const u = r / R;
+      return -D * (1 - u * u) + noise * 0.3;
+    } else if (r < R * 2.4) {
+      // Ejecta rim crest tapering outward
+      const t = (r - R) / (R * 1.4);
+      const rim = H * Math.exp(-t * 3.1) * Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5 + Math.PI * 0.5);
+      return rim + noise;
+    }
+    return noise;
+  }
+
+  update(st, cfg, layers, animTime) {
+    const pos = this.terrainGeo.attributes.position;
+    const col = this.terrainGeo.attributes.color;
+    const cTop = new THREE.Color(st.env.colors.topsoil);
+    const cSub = new THREE.Color(st.env.colors.subsoil);
+    const cVeg = new THREE.Color(st.env.colors.veg);
+    const cTnt = new THREE.Color(0xf59e0b);
+    const cMetal = new THREE.Color(0xd946ef);
+    const cTmp = new THREE.Color();
+
+    const windRad = (cfg.windDir * Math.PI) / 180;
+    const wx = Math.cos(windRad), wz = Math.sin(windRad);
+
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const y = this._surfaceHeight(x, z, st);
+      pos.setY(i, y);
+
+      const r = Math.hypot(x, z);
+      // Base soil vs inverted subsoil in crater & rim (bombturbation)
+      cTmp.copy(cTop);
+      const bombturb = r < st.craterRadius * 1.65 ? Math.max(0, 1 - r / (st.craterRadius * 1.65)) : 0;
+      cTmp.lerp(cSub, bombturb * 0.78);
+
+      // Vegetation tint outside phytotoxic zone, recovering over 30 yrs
+      const vegRadius = st.craterRadius * (1.85 - 0.75 * (st.vegetationPct / 100));
+      const vegFactor = r > vegRadius ? Math.min(1, (r - vegRadius) / 2.2) : (st.vegetationPct / 100) * 0.45;
+      cTmp.lerp(cVeg, vegFactor * 0.42 * st.env.vegDensity);
+
+      // Downwind projection for surface TNT/dust fallout asymmetry
+      const proj = (x * wx + z * wz);
+      const perp = Math.abs(-x * wz + z * wx);
+      const downwindMask = proj > 0 ? Math.exp(-perp / (st.craterRadius * 1.4 + 0.8)) * Math.exp(-proj / Math.max(1.5, st.dustPlumeLengthM)) : 0;
+
+      // TNT / 2-ADNT surface crust visualization
+      if (layers.tnt && st.tntNorm > 0.02) {
+        const tntMask = Math.exp(-r / (st.craterRadius * 1.35 + 0.5)) + 0.35 * downwindMask * st.windFactor;
+        cTmp.lerp(cTnt, Math.min(0.82, tntMask * st.tntNorm * 0.85));
+      }
+      // Persistent Heavy Metal crater rim signature
+      if (layers.metal && st.metalNorm > 0.02) {
+        const mMask = Math.exp(-Math.pow((r - st.craterRadius * 0.55) / (st.craterRadius * 0.95 + 0.4), 2));
+        cTmp.lerp(cMetal, Math.min(0.55, mMask * st.metalNorm * 0.55));
+      }
+
+      col.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
+    }
+    pos.needsUpdate = true;
+    col.needsUpdate = true;
+    this.terrainGeo.computeVertexNormals();
+
+    // Update cutaway geological strata wall colors
+    const cPar = new THREE.Color(st.env.colors.parent);
+    const cAq = new THREE.Color(0x164e63);
+    this.walls.forEach((wall) => {
+      const wp = wall.geometry.attributes.position;
+      const wc = wall.geometry.attributes.color;
+      for (let i = 0; i < wp.count; i++) {
+        const depthM = (this.depth / 2) - wp.getY(i); // 0 at top, 8 at bottom
+        if (depthM < 0.75) cTmp.copy(cTop);
+        else if (depthM < 2.6) cTmp.copy(cSub);
+        else cTmp.copy(cPar);
+        if (depthM > st.waterTableDepth) cTmp.lerp(cAq, 0.52);
+        wc.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
+      }
+      wc.needsUpdate = true;
+    });
+
+    // Water Table & Crater Pool
+    this.waterTableMesh.visible = layers.water;
+    this.waterTableMesh.position.y = -st.waterTableDepth;
+
+    if (layers.water && st.craterWaterDepth > 0.03) {
+      this.poolMesh.visible = true;
+      const poolR = st.craterRadius * Math.sqrt(Math.min(0.92, st.craterWaterDepth / Math.max(0.1, st.craterDepth)));
+      this.poolMesh.scale.set(poolR, 1, poolR);
+      this.poolMesh.position.y = -st.craterDepth + st.craterWaterDepth;
+      // Subtle "pink water" tint when low-order TNT dissolves in crater pool
+      const pinkTint = st.isLowOrder ? Math.min(0.75, st.tntNorm * 0.8) : 0;
+      this.poolMat.color.setHex(0x38bdf8).lerp(new THREE.Color(0xf472b6), pinkTint);
+    } else {
+      this.poolMesh.visible = false;
+    }
+
+    // TNT / 2-ADNT Shallow Bound Subsurface Dome
+    this.tntMesh.visible = layers.tnt && st.tntNorm > 0.02;
+    if (this.tntMesh.visible) {
+      const rx = Math.max(0.7, st.craterRadius * 1.45);
+      const ry = Math.max(0.35, st.tntDepthM * 0.75);
+      this.tntMesh.scale.set(rx, ry, rx);
+      this.tntMesh.position.set(0, -st.craterDepth * 0.55 - ry * 0.35, 0);
+      this.tntMat.opacity = 0.08 + st.tntNorm * 0.28;
+    }
+
+    // RDX Mobile Leaching Column & Groundwater Plume
+    this.rdxGroup.visible = layers.rdx && st.rdxNorm > 0.015;
+    if (this.rdxGroup.visible) {
+      const colH = Math.max(0.4, Math.min(st.waterTableDepth, st.rdxDepthM) - st.craterDepth * 0.35);
+      const colR = Math.max(0.55, st.craterRadius * 0.95);
+      this.rdxColMesh.scale.set(colR, colH, colR);
+      this.rdxColMesh.position.set(0, -st.craterDepth * 0.35 - colH / 2, 0);
+      this.rdxColMat.opacity = 0.08 + st.rdxNorm * 0.24;
+
+      this.rdxGwMesh.visible = st.rdxReachedGW;
+      if (st.rdxReachedGW) {
+        // Spread laterally downgradient (aligned with gentle aquifer gradient along +X/+Z)
+        const gx = Math.min(9.8, st.rdxLateralM);
+        const gy = Math.min(1.8, 0.45 + (st.rdxDepthM - st.waterTableDepth) * 0.45);
+        this.rdxGwMesh.scale.set(gx, gy, gx * 0.72);
+        this.rdxGwMesh.position.set(gx * 0.22, -st.waterTableDepth - gy * 0.42, gx * 0.10);
+        this.rdxGwMat.opacity = 0.10 + st.rdxNorm * 0.28;
+      }
+
+      // Update RDX subsurface particles
+      const rp = this.rdxPoints.geometry.attributes.position;
+      for (let i = 0; i < this.rdxSeeds.length; i++) {
+        const s = this.rdxSeeds[i];
+        if (s.inGw && st.rdxReachedGW) {
+          const rad = s.r * st.rdxLateralM;
+          const drift = (animTime * 0.18 + s.d) % 1;
+          rp.setXYZ(i,
+            Math.cos(s.a) * rad + drift * st.rdxLateralM * 0.35,
+            -st.waterTableDepth - 0.15 - s.d * Math.min(2.0, 0.5 + (st.rdxDepthM - st.waterTableDepth) * 0.5),
+            Math.sin(s.a) * rad * 0.72 + drift * st.rdxLateralM * 0.15
+          );
+        } else {
+          const d = st.craterDepth * 0.4 + ((s.d + animTime * 0.08) % 1) * Math.max(0.4, st.rdxDepthM - st.craterDepth * 0.4);
+          const rad = s.r * (st.craterRadius * 0.9 + d * 0.18);
+          rp.setXYZ(i, Math.cos(s.a) * rad, -Math.min(7.7, d), Math.sin(s.a) * rad);
+        }
+      }
+      rp.needsUpdate = true;
+      this.rdxPMat.opacity = 0.25 + st.rdxNorm * 0.65;
+    }
+
+    // Persistent Heavy Metal Fragments & Root-Zone Halo
+    this.metalPoints.visible = layers.metal;
+    if (layers.metal) {
+      const mp = this.metalPoints.geometry.attributes.position;
+      const spreadR = st.craterRadius * 1.9 + 0.6;
+      for (let i = 0; i < this.metalSeeds.length; i++) {
+        const s = this.metalSeeds[i];
+        const rad = s.r * spreadR;
+        const x = Math.cos(s.a) * rad;
+        const z = Math.sin(s.a) * rad;
+        const surfY = this._surfaceHeight(x, z, st);
+        mp.setXYZ(i, x, surfY - s.d * st.metalDepthM * 0.55 + 0.05, z);
+      }
+      mp.needsUpdate = true;
+      this.metalMat.opacity = 0.35 + st.metalNorm * 0.6;
+    }
+
+    // Instanced Vegetation
+    this.vegMesh.visible = layers.veg;
+    if (layers.veg) {
+      const dummy = new THREE.Object3D();
+      const vegScaleByBiome = st.env.vegType === 'tree' ? 1.85 : (st.env.vegType === 'reed' ? 1.15 : (st.env.vegType === 'shrub' ? 0.7 : 0.95));
+      this.vegMesh.material.color.setHex(st.env.colors.veg);
+      const killRadius = st.craterRadius * (1.75 - 0.85 * (st.vegetationPct / 100));
+      for (let i = 0; i < this.vegSeeds.length; i++) {
+        const s = this.vegSeeds[i];
+        const allowedDensity = s.thresh < st.env.vegDensity * 0.85;
+        let growth = 0;
+        if (allowedDensity) {
+          if (s.r > st.craterRadius * 1.9) {
+            growth = 1.0;
+          } else if (s.r > killRadius) {
+            growth = Math.min(1, (st.vegetationPct / 100) * ((s.r - killRadius) / Math.max(0.4, st.craterRadius * 0.9)));
+          } else {
+            // Pioneer colonization inside moist crater bowl at higher recovery
+            growth = Math.max(0, (st.vegetationPct - 38) / 62) * 0.65;
+          }
+        }
+        const sc = growth * s.baseScale * vegScaleByBiome;
+        if (sc > 0.04) {
+          const y = this._surfaceHeight(s.x, s.z, st);
+          dummy.position.set(s.x, y - 0.04, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(sc * 0.85, sc, sc * 0.85);
+        } else {
+          dummy.position.set(0, -50, 0);
+          dummy.scale.set(0.001, 0.001, 0.001);
+        }
+        dummy.updateMatrix();
+        this.vegMesh.setMatrixAt(i, dummy.matrix);
+      }
+      this.vegMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // Wind-blown Dust Plume
+    const showDust = layers.dust && cfg.windSpeed > 0.5 && st.windFactor > 0.05;
+    this.dustPoints.visible = showDust;
+    this.windArrow.visible = layers.dust && cfg.windSpeed > 0.5;
+    if (this.windArrow.visible) {
+      this.windArrow.setDirection(new THREE.Vector3(wx, 0, wz).normalize());
+      this.windArrow.setLength(1.4 + cfg.windSpeed * 0.22, 0.55, 0.35);
+    }
+    if (showDust) {
+      const dp = this.dustPoints.geometry.attributes.position;
+      const len = st.dustPlumeLengthM;
+      for (let i = 0; i < this.dustSeeds.length; i++) {
+        const s = this.dustSeeds[i];
+        const t = (s.phase + animTime * (0.08 + cfg.windSpeed * 0.025)) % 1;
+        const dist = t * len;
+        const lat = s.spread * (st.craterRadius * 0.85 + dist * 0.28);
+        const x = wx * dist - wz * lat;
+        const z = wz * dist + wx * lat;
+        const y = Math.max(0.05, this._surfaceHeight(x, z, st)) + Math.sin(t * Math.PI) * s.lift * (0.4 + st.windFactor);
+        dp.setXYZ(i, x, y, z);
+      }
+      dp.needsUpdate = true;
+      this.dustMat.opacity = Math.min(0.75, 0.15 + st.windFactor * 0.7);
+    }
+  }
+
+  resize() {
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (w < 10 || h < 10) return;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  render() {
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+/* ============================================================================
+   6. APPLICATION STATE & UI CONTROLLER
+   ============================================================================ */
+const state = {
+  viewMode: 'single',       // 'single' | 'compare'
+  activeSlot: 'A',          // 'A' | 'B'
+  syncCameras: true,
+  year: 2.5,
+  playing: false,
+  speed: 2.5,
+  layers: { tnt: true, rdx: true, metal: true, water: true, veg: true, dust: true },
+  scenarios: {
+    A: {
+      profileId: 'tm62m',
+      massKg: 7.5,
+      detonationMode: 'low_order',
+      envId: 'chernozem',
+      rainMm: 580,
+      windSpeed: 4.8,
+      windDir: 65
+    },
+    B: {
+      profileId: 'tm62m',
+      massKg: 7.5,
+      detonationMode: 'low_order',
+      envId: 'sandy',
+      rainMm: 780,
+      windSpeed: 5.5,
+      windDir: 65
+    }
+  }
+};
+
+// Populate selects
+const profileSelect = document.getElementById('profileSelect');
+Object.values(IMPACT_PROFILES).forEach((p) => {
+  const opt = document.createElement('option');
+  opt.value = p.id;
+  opt.textContent = p.name;
+  profileSelect.appendChild(opt);
+});
+const envSelect = document.getElementById('envSelect');
+Object.values(ENVIRONMENTS).forEach((e) => {
+  const opt = document.createElement('option');
+  opt.value = e.id;
+  opt.textContent = e.name;
+  envSelect.appendChild(opt);
+});
+
+// Create 3D Dioramas
+let dioramaA, dioramaB;
+dioramaA = new CraterDiorama(document.getElementById('paneA'), (orb) => {
+  if (state.viewMode === 'compare' && state.syncCameras && dioramaB) dioramaB.orbit.copyFrom(orb);
+});
+dioramaB = new CraterDiorama(document.getElementById('paneB'), (orb) => {
+  if (state.viewMode === 'compare' && state.syncCameras && dioramaA) dioramaA.orbit.copyFrom(orb);
+});
+
+function windCompass(deg) {
+  const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+}
+
+function syncControlsFromSlot() {
+  const cfg = state.scenarios[state.activeSlot];
+  profileSelect.value = cfg.profileId;
+  document.getElementById('massSlider').value = cfg.massKg;
+  document.getElementById('massVal').textContent = `${cfg.massKg.toFixed(2)} kg`;
+  document.getElementById('detonationMode').value = cfg.detonationMode;
+  document.getElementById('profileDesc').textContent = IMPACT_PROFILES[cfg.profileId].description;
+
+  envSelect.value = cfg.envId;
+  document.getElementById('envDesc').textContent = ENVIRONMENTS[cfg.envId].description;
+
+  document.getElementById('rainSlider').value = cfg.rainMm;
+  document.getElementById('rainVal').textContent = `${cfg.rainMm} mm/yr`;
+  document.getElementById('windSpeedSlider').value = cfg.windSpeed;
+  document.getElementById('windSpeedVal').textContent = `${cfg.windSpeed.toFixed(1)} m/s`;
+  document.getElementById('windDirSlider').value = cfg.windDir;
+  document.getElementById('windDirVal').textContent = `${cfg.windDir}° (${windCompass(cfg.windDir)})`;
+
+  const sl = document.getElementById('slotLabel');
+  sl.textContent = state.viewMode === 'compare' ? `Scenario ${state.activeSlot}` : 'Active Scenario';
+  sl.style.color = state.activeSlot === 'A' ? '#38bdf8' : '#f59e0b';
+}
+
+// Control Listeners
+profileSelect.addEventListener('change', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.profileId = e.target.value;
+  cfg.massKg = IMPACT_PROFILES[cfg.profileId].defaultMassKg;
+  syncControlsFromSlot();
+  refreshUI();
+});
+document.getElementById('massSlider').addEventListener('input', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.massKg = parseFloat(e.target.value);
+  document.getElementById('massVal').textContent = `${cfg.massKg.toFixed(2)} kg`;
+  refreshUI();
+});
+document.getElementById('detonationMode').addEventListener('change', (e) => {
+  state.scenarios[state.activeSlot].detonationMode = e.target.value;
+  refreshUI();
+});
+envSelect.addEventListener('change', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.envId = e.target.value;
+  const env = ENVIRONMENTS[cfg.envId];
+  cfg.rainMm = env.defaultRain;
+  cfg.windSpeed = env.defaultWind;
+  syncControlsFromSlot();
+  refreshUI();
+});
+document.getElementById('rainSlider').addEventListener('input', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.rainMm = parseInt(e.target.value, 10);
+  document.getElementById('rainVal').textContent = `${cfg.rainMm} mm/yr`;
+  refreshUI();
+});
+document.getElementById('windSpeedSlider').addEventListener('input', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.windSpeed = parseFloat(e.target.value);
+  document.getElementById('windSpeedVal').textContent = `${cfg.windSpeed.toFixed(1)} m/s`;
+  refreshUI();
+});
+document.getElementById('windDirSlider').addEventListener('input', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.windDir = parseInt(e.target.value, 10);
+  document.getElementById('windDirVal').textContent = `${cfg.windDir}° (${windCompass(cfg.windDir)})`;
+  refreshUI();
+});
+
+// Layer toggles
+[['lyrTnt','tnt'],['lyrRdx','rdx'],['lyrMetal','metal'],['lyrWater','water'],['lyrVeg','veg'],['lyrDust','dust']].forEach(([id, key]) => {
+  document.getElementById(id).addEventListener('change', (e) => {
+    state.layers[key] = e.target.checked;
+  });
+});
+
+// View Mode Toggle (Single vs Compare)
+document.querySelectorAll('#viewModeToggle button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#viewModeToggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.viewMode = btn.dataset.mode;
+    const isCmp = state.viewMode === 'compare';
+    document.getElementById('paneB').classList.toggle('hidden', !isCmp);
+    document.getElementById('scenarioTabs').classList.toggle('visible', isCmp);
+    document.getElementById('syncCamBtn').style.display = isCmp ? 'inline-block' : 'none';
+    if (!isCmp) state.activeSlot = 'A';
+    syncControlsFromSlot();
+    setTimeout(() => { dioramaA.resize(); dioramaB.resize(); drawCharts(); }, 20);
+    refreshUI();
+  });
+});
+
+document.querySelectorAll('.scenario-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    state.activeSlot = tab.dataset.slot;
+    document.querySelectorAll('.scenario-tab').forEach(t => {
+      t.classList.remove('active-a', 'active-b');
+    });
+    tab.classList.add(state.activeSlot === 'A' ? 'active-a' : 'active-b');
+    syncControlsFromSlot();
+  });
+});
+
+document.getElementById('syncCamBtn').addEventListener('click', (e) => {
+  state.syncCameras = !state.syncCameras;
+  e.target.textContent = `Sync Cameras: ${state.syncCameras ? 'ON' : 'OFF'}`;
+  if (state.syncCameras) dioramaB.orbit.copyFrom(dioramaA.orbit);
+});
+document.getElementById('resetCamBtn').addEventListener('click', () => {
+  dioramaA.orbit.reset();
+  dioramaB.orbit.reset();
+});
+
+// Inspector Tabs
+document.querySelectorAll('.inspector-tabs button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.inspector-tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Timeline Controls
+const timeSlider = document.getElementById('timeSlider');
+const playBtn = document.getElementById('playBtn');
+timeSlider.addEventListener('input', (e) => {
+  state.year = parseFloat(e.target.value);
+  refreshUI();
+});
+playBtn.addEventListener('click', () => {
+  state.playing = !state.playing;
+  if (state.playing && state.year >= 29.9) state.year = 0;
+  playBtn.textContent = state.playing ? '❚❚' : '▶';
+});
+document.getElementById('speedSelect').addEventListener('change', (e) => {
+  state.speed = parseFloat(e.target.value);
+});
+document.querySelectorAll('.milestone-btns button').forEach((b) => {
+  b.addEventListener('click', () => {
+    state.year = parseFloat(b.dataset.yr);
+    timeSlider.value = state.year;
+    refreshUI();
+  });
+});
+
+/* ============================================================================
+   7. INSPECTOR PANELS & KNOWN VS UNKNOWN TRANSPARENCY
+   ============================================================================ */
+function fmtConc(val, unit) {
+  if (val < 0.01) return `<0.01 ${unit}`;
+  if (val < 10) return `${val.toFixed(2)} ${unit}`;
+  if (val < 1000) return `${val.toFixed(0)} ${unit}`;
+  return `${(val / 1000).toFixed(2)}k ${unit}`;
+}
+
+function renderInspector(stA, stB) {
+  const isCmp = state.viewMode === 'compare';
+
+  // Badges on 3D Panes
+  document.getElementById('badgeA').innerHTML = `
+    <div class="tag" style="color:#38bdf8;">${isCmp ? 'Scenario A' : 'Active Simulation'}</div>
+    <div class="title">${stA.prof.shortName} (${stA.W.toFixed(2)} kg)</div>
+    <div class="sub">${stA.env.shortName} · ${stA.isLowOrder ? 'Low-Order / BIP' : 'High-Order'} · Crater ${(stA.craterRadius*2).toFixed(1)}m Ø</div>
+  `;
+  if (isCmp) {
+    document.getElementById('badgeB').innerHTML = `
+      <div class="tag" style="color:#f59e0b;">Scenario B</div>
+      <div class="title">${stB.prof.shortName} (${stB.W.toFixed(2)} kg)</div>
+      <div class="sub">${stB.env.shortName} · ${stB.isLowOrder ? 'Low-Order / BIP' : 'High-Order'} · Crater ${(stB.craterRadius*2).toFixed(1)}m Ø</div>
+    `;
+  }
+
+  // Tab 1: Live Metrics
+  const epaRdxExceeded = stA.rdxGwUgL > 2.0; // US EPA Health Advisory = 2 µg/L
+  document.getElementById('tab-metrics').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="k-label">Crater Diameter / Depth</div>
+        <div class="k-val">${(stA.craterRadius * 2).toFixed(2)}m / ${stA.craterDepth.toFixed(2)}m</div>
+        ${isCmp ? `<div class="k-b">B: ${(stB.craterRadius * 2).toFixed(2)}m / ${stB.craterDepth.toFixed(2)}m</div>` : `<div class="k-sub">${stA.displacedVolM3.toFixed(1)} m³ soil inverted</div>`}
+      </div>
+      <div class="kpi">
+        <div class="k-label">Topsoil TNT + 2/4-ADNT</div>
+        <div class="k-val" style="color:var(--tnt);">${fmtConc(stA.tntTotalMgKg, 'mg/kg')}</div>
+        ${isCmp ? `<div class="k-b">B: ${fmtConc(stB.tntTotalMgKg, 'mg/kg')}</div>` : `<div class="k-sub">Retardation R = ${stA.R_TNT.toFixed(1)}</div>`}
+      </div>
+      <div class="kpi">
+        <div class="k-label">RDX Groundwater Plume</div>
+        <div class="k-val" style="color:var(--rdx);">${stA.rdxReachedGW ? fmtConc(stA.rdxGwUgL, 'µg/L') : 'In Vadose'}</div>
+        ${isCmp ? `<div class="k-b">B: ${stB.rdxReachedGW ? fmtConc(stB.rdxGwUgL, 'µg/L') : 'In Vadose'}</div>` : `<div class="k-sub">${epaRdxExceeded ? 'Exceeds EPA 2 µg/L advisory' : `Front depth: ${stA.rdxDepthM.toFixed(1)}m / WT ${stA.waterTableDepth.toFixed(1)}m`}</div>`}
+      </div>
+      <div class="kpi">
+        <div class="k-label">Persistent Heavy Metals</div>
+        <div class="k-val" style="color:var(--metal);">${fmtConc(stA.metalMgKg, 'mg/kg')}</div>
+        ${isCmp ? `<div class="k-b">B: ${fmtConc(stB.metalMgKg, 'mg/kg')}</div>` : `<div class="k-sub">Pb ${stA.pbG.toFixed(1)}g · Cu ${stA.cuG.toFixed(0)}g · Zn ${stA.znG.toFixed(0)}g</div>`}
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:4px;"><span>Biological &amp; Physical Status (Yr ${stA.year.toFixed(1)})</span></div>
+    <div class="bar-metric">
+      <div class="bar-metric-head"><span>Soil Microbiome Activity</span><span>${stA.microbiomePct.toFixed(0)}%${isCmp ? ` | B: ${stB.microbiomePct.toFixed(0)}%` : ''}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${stA.microbiomePct}%; background:var(--bio);"></div></div>
+    </div>
+    <div class="bar-metric">
+      <div class="bar-metric-head"><span>Crater-Zone Vegetation Cover</span><span>${stA.vegetationPct.toFixed(0)}%${isCmp ? ` | B: ${stB.vegetationPct.toFixed(0)}%` : ''}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${stA.vegetationPct}%; background:var(--veg);"></div></div>
+    </div>
+    <div class="bar-metric">
+      <div class="bar-metric-head"><span>Downwind Dust Transport Reach</span><span>${stA.dustPlumeLengthM.toFixed(1)} m${isCmp ? ` | B: ${stB.dustPlumeLengthM.toFixed(1)} m` : ''}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, stA.dustPlumeLengthM / 12 * 100)}%; background:var(--dust);"></div></div>
+    </div>
+    <div class="profile-desc" style="margin-top:10px;">
+      <strong>Polymer / Casing Legacy:</strong> ~${stA.plasticG.toFixed(0)} g fragmented plastic/Bakelite &amp; ${(stA.prof.heavyMetals.feG * Math.pow(stA.W/stA.prof.defaultMassKg, 0.72) / 1000).toFixed(2)} kg steel shrapnel embedded in crater rim.
+    </div>
+  `;
+
+  // Tab 2: Known vs. Unknown Scientific Transparency
+  document.getElementById('tab-science').innerHTML = `
+    <div class="conf-card">
+      <span class="conf-badge known">Known · High Confidence</span>
+      <h4>High-Order vs. Low-Order Residue Gap</h4>
+      <p>Complete high-order detonations consume &gt;99.998% of TNT/RDX. Low-order / Blow-in-Place events leave 1%–25% as solid chunks driving multi-year plumes.</p>
+      <div class="cite">Source: Jenkins, Walsh, Hewitt (U.S. Army CRREL, 2006–2011)</div>
+    </div>
+    <div class="conf-card">
+      <span class="conf-badge known">Known · High Confidence</span>
+      <h4>TNT Binds to Topsoil; RDX Leaches to Groundwater</h4>
+      <p>TNT (Koc ≈ 300 mL/g) transforms to 2-ADNT/4-ADNT and binds to humus. RDX (Koc ≈ 50 mL/g) has low sorption and rapidly reaches shallow aquifers in permeable soils.</p>
+      <div class="cite">Source: U.S. EPA Technical Fact Sheets (TNT &amp; RDX)</div>
+    </div>
+    <div class="conf-card">
+      <span class="conf-badge known">Known · High Confidence</span>
+      <h4>Heavy Metals &amp; Bombturbation Are Permanent</h4>
+      <p>Pb, Cu, Zn, and Fe fragments do not biodegrade. Explosive horizon inversion alters soil structure, moisture pooling, and acidification for &gt;100 years.</p>
+      <div class="cite">Source: Hupy &amp; Schaetzl (2006, 2008); Ukraine Chernozem studies (2023–25)</div>
+    </div>
+    <div class="conf-card partial">
+      <span class="conf-badge partial">Partially Known · Context-Dependent</span>
+      <h4>Field Degradation Half-Lives &amp; Crop Uptake</h4>
+      <p>Exact RDX/TNT decay rates vary 10–50× across real soils depending on anaerobic micro-pockets, pH, and temperature. Shaded chart bands show this empirical spread.</p>
+      <div class="cite">Source: Pichtel (2012); SERDP/ESTCP field studies</div>
+    </div>
+    <div class="conf-card unknown">
+      <span class="conf-badge unknown">Unknown · Active Research Frontier</span>
+      <h4>Multi-Contaminant "Cocktail" Toxicity (10–30 yrs)</h4>
+      <p>Synergistic long-term effects of co-occurring ADNTs + RDX + heavy metals + shattered Bakelite microplastics on mycorrhizae and soil fauna remain poorly quantified.</p>
+    </div>
+    <div class="conf-card unknown">
+      <span class="conf-badge unknown">Unknown · Active Research Frontier</span>
+      <h4>Future Remobilization of Humic-Bound Residues</h4>
+      <p>Whether decades-old covalently bound TNT/ADNT residues can re-release under future drought, acid rain, or deep agricultural tillage is still an open question.</p>
+    </div>
+  `;
+
+  // Tab 3: Soil & Biology Pathways
+  const phase = stA.year < 1 ? 'Phase 1: Acute Thermal & Chemical Shock (0–1 yr)'
+    : stA.year < 6 ? 'Phase 2: Dissolution, Leaching & Pioneer Stress (1–6 yrs)'
+    : stA.year < 15 ? 'Phase 3: Microbial Adaptation & Chronic Metal Legacy (6–15 yrs)'
+    : 'Phase 4: Long-Term Diverging Pedogenesis (15–30+ yrs)';
+  document.getElementById('tab-biology').innerHTML = `
+    <div class="conf-card partial" style="border-left-color:var(--bio);">
+      <span class="conf-badge known" style="background:rgba(52,211,153,0.16); color:#34d399;">Current Stage</span>
+      <h4>${phase}</h4>
+      <p>${stA.year < 1
+        ? 'Blast heat and shockwave sterilize the immediate crater solum, obliterating root networks, seed banks, and earthworm burrows while scattering energetic particulates.'
+        : stA.year < 6
+        ? 'Rain dissolves unconsumed explosive crystals. TNT is reduced by tolerant bacteria (Pseudomonas, Clostridium) into 2-ADNT/4-ADNT; mobile RDX migrates toward the water table.'
+        : stA.year < 15
+        ? 'Resistant microbial guilds and pioneer weeds colonize crater rims and moist depressions. However, persistent Pb/Cu/Zn and inverted subsoil suppress full agricultural fertility.'
+        : 'Surface energetics largely attenuate or bind to humus, yet heavy metals persist indefinitely, RDX plumes may linger in aquifers, and crater micro-topography permanently alters soil genesis.'
+      }</p>
+    </div>
+    <div class="conf-card">
+      <h4>Soil Microbiome Interactions</h4>
+      <p><strong>Current Index: ${stA.microbiomePct.toFixed(0)}%</strong>. Sensitive nitrogen-fixing bacteria and mycorrhizal fungi decline sharply under TNT/Pb stress; specialized nitro-reducing strains (<em>Gordonia</em>, <em>Pseudomonas</em>) gradually emerge.</p>
+    </div>
+    <div class="conf-card">
+      <h4>Phytotoxicity &amp; Food-Chain Risk</h4>
+      <p><strong>Vegetation Cover: ${stA.vegetationPct.toFixed(0)}%</strong>. TNT/ADNTs stunt root elongation; RDX moves through transpiration into leaves/grain. In ${stA.env.shortName}, high organic carbon (${(stA.env.foc*100).toFixed(1)}%) ${stA.env.foc > 0.03 ? 'retains toxins in the crop root zone.' : 'offers little barrier against groundwater leaching.'}</p>
+    </div>
+  `;
+}
+
+/* ============================================================================
+   8. SYNCHRONIZED TIME-SERIES CHARTS WITH UNCERTAINTY BANDS
+   ============================================================================ */
+function drawCharts() {
+  drawSingleChart('chemChart', 'chem');
+  drawSingleChart('bioChart', 'bio');
+}
+
+function drawSingleChart(canvasId, kind) {
+  const canvas = document.getElementById(canvasId);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width < 20 || rect.height < 20) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  const padL = 32, padR = 10, padT = 8, padB = 18;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+  }
+  ctx.fillStyle = '#64748b';
+  ctx.font = '9.5px ui-monospace, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('100%', padL - 4, padT + 7);
+  ctx.fillText('50%', padL - 4, padT + plotH / 2 + 3);
+  ctx.fillText('0%', padL - 4, padT + plotH + 2);
+
+  ctx.textAlign = 'center';
+  [0, 10, 20, 30].forEach((yr) => {
+    const x = padL + (yr / 30) * plotW;
+    ctx.fillText(`${yr}y`, x, H - 4);
+  });
+
+  // Sample 61 points across 0..30 years
+  const steps = 60;
+  const cfgA = state.scenarios.A;
+  const cfgB = state.scenarios.B;
+  const isCmp = state.viewMode === 'compare';
+  const ptsA = [], ptsB = [];
+  for (let i = 0; i <= steps; i++) {
+    const yr = (i / steps) * 30;
+    ptsA.push(computeScenarioState(cfgA, yr));
+    if (isCmp) ptsB.push(computeScenarioState(cfgB, yr));
+  }
+
+  function plotCurve(pts, getter, color, bandWidth, dashed) {
+    // Uncertainty band (for non-dashed primary scenario)
+    if (bandWidth > 0 && !dashed) {
+      ctx.fillStyle = color.replace('1)', '0.13)');
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const x = padL + (i / steps) * plotW;
+        const v = Math.min(1, getter(pts[i]) + bandWidth * (0.4 + 0.6 * (i / steps)));
+        const y = padT + (1 - v) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      for (let i = steps; i >= 0; i--) {
+        const x = padL + (i / steps) * plotW;
+        const v = Math.max(0, getter(pts[i]) - bandWidth * (0.4 + 0.6 * (i / steps)));
+        const y = padT + (1 - v) * plotH;
+        ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = dashed ? 1.5 : 2;
+    ctx.setLineDash(dashed ? [4, 3] : []);
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const x = padL + (i / steps) * plotW;
+      const v = Math.max(0, Math.min(1, getter(pts[i])));
+      const y = padT + (1 - v) * plotH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (kind === 'chem') {
+    plotCurve(ptsA, s => s.tntNorm, 'rgba(245,158,11,1)', 0.08, false);
+    plotCurve(ptsA, s => s.rdxNorm, 'rgba(56,189,248,1)', 0.12, false);
+    plotCurve(ptsA, s => s.metalNorm, 'rgba(217,70,239,1)', 0.03, false);
+    if (isCmp) {
+      plotCurve(ptsB, s => s.tntNorm, 'rgba(245,158,11,0.75)', 0, true);
+      plotCurve(ptsB, s => s.rdxNorm, 'rgba(56,189,248,0.75)', 0, true);
+      plotCurve(ptsB, s => s.metalNorm, 'rgba(217,70,239,0.75)', 0, true);
+    }
+  } else {
+    plotCurve(ptsA, s => s.microbiomePct / 100, 'rgba(52,211,153,1)', 0.10, false);
+    plotCurve(ptsA, s => s.vegetationPct / 100, 'rgba(132,204,22,1)', 0.11, false);
+    if (isCmp) {
+      plotCurve(ptsB, s => s.microbiomePct / 100, 'rgba(52,211,153,0.75)', 0, true);
+      plotCurve(ptsB, s => s.vegetationPct / 100, 'rgba(132,204,22,0.75)', 0, true);
+    }
+  }
+
+  // Current year vertical cursor
+  const cx = padL + (state.year / 30) * plotW;
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke();
+}
+
+/* ============================================================================
+   9. MAIN REFRESH & ANIMATION LOOP
+   ============================================================================ */
+let cachedStA, cachedStB;
+function refreshUI() {
+  document.getElementById('yearReadout').textContent = `Year ${state.year.toFixed(1)}`;
+  cachedStA = computeScenarioState(state.scenarios.A, state.year);
+  cachedStB = computeScenarioState(state.scenarios.B, state.year);
+  renderInspector(cachedStA, cachedStB);
+  drawCharts();
+}
+
+window.addEventListener('resize', () => {
+  dioramaA.resize();
+  dioramaB.resize();
+  drawCharts();
+});
+
+syncControlsFromSlot();
+refreshUI();
+
+let lastTs = performance.now();
+function animate(ts) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (state.playing) {
+    state.year += dt * state.speed;
+    if (state.year >= 30) {
+      state.year = 30;
+      state.playing = false;
+      playBtn.textContent = '▶';
+    }
+    timeSlider.value = state.year;
+    refreshUI();
+  }
+
+  const animTime = ts * 0.001;
+  dioramaA.update(cachedStA, state.scenarios.A, state.layers, animTime);
+  dioramaA.render();
+  if (state.viewMode === 'compare') {
+    dioramaB.update(cachedStB, state.scenarios.B, state.layers, animTime);
+    dioramaB.render();
+  }
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
