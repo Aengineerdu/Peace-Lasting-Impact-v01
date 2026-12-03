@@ -141,9 +141,9 @@
   }
   .launch-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-bottom: 18px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 11px;
+    margin-bottom: 16px;
   }
   .launch-btn {
     text-align: left;
@@ -877,8 +877,12 @@
     <div class="welcome-actions-title">Choose a Starting Exploration</div>
     <div class="launch-grid">
       <button class="launch-btn primary" id="launchDefault">
-        <div class="l-title"><span>Enter Simulation</span><span>→</span></div>
-        <div class="l-sub">TM-62M Anti-Tank Mine in Agricultural Chernozem farmland (0–30 yr evolution)</div>
+        <div class="l-title"><span>Single Crater: TM-62M in Farmland</span><span>→</span></div>
+        <div class="l-sub">24 m detailed view of crater bombturbation, TNT binding, RDX leaching &amp; soil recovery (0–30 yrs)</div>
+      </button>
+      <button class="launch-btn primary" id="launchLandscape" style="border-color:rgba(52,211,153,0.55); background:linear-gradient(135deg, rgba(16,185,129,0.22), rgba(56,189,248,0.16));">
+        <div class="l-title"><span>Landscape Field: 80 Blasts in 4 km²</span><span>✦</span></div>
+        <div class="l-sub">Random explosions over 3 months across a 4 km² region — watch overlapping plumes &amp; land impact</div>
       </button>
       <button class="launch-btn" id="launchCompareSoil">
         <div class="l-title"><span>Compare: Farmland vs. Sand</span><span>⇄</span></div>
@@ -918,17 +922,21 @@
       </div>
     </div>
     <div class="header-controls">
+      <div class="segmented" id="scaleModeToggle" title="Switch between a single 24m crater and a multi-explosion km² landscape">
+        <button class="active" data-scale="single">Single Crater (24m)</button>
+        <button data-scale="landscape">Landscape (km²)</button>
+      </div>
       <div class="segmented" id="renderModeToggle">
-        <button class="active" data-render="2d">2D Surface Map</button>
+        <button class="active" data-render="2d">2D Map</button>
         <button data-render="3d">3D Cutaway</button>
       </div>
       <div class="segmented" id="viewModeToggle">
-        <button class="active" data-mode="single">Single View</button>
-        <button data-mode="compare">Compare A vs. B</button>
+        <button class="active" data-mode="single">Single</button>
+        <button data-mode="compare">Compare A/B</button>
       </div>
-      <button class="btn-subtle" id="syncCamBtn" style="display:none;">Sync 3D Cam: ON</button>
+      <button class="btn-subtle" id="syncCamBtn" style="display:none;">Sync 3D: ON</button>
       <button class="btn-subtle" id="resetCamBtn" style="display:none;">Reset 3D</button>
-      <button class="btn-subtle" id="openWelcomeBtn">Welcome / About</button>
+      <button class="btn-subtle" id="openWelcomeBtn">Welcome</button>
     </div>
   </header>
 
@@ -966,7 +974,7 @@
         </div>
         <input type="range" id="massSlider" min="0.05" max="25" step="0.05" value="7.5" />
       </label>
-      <label class="field">
+      <label class="field" id="singleDetModeField">
         <div class="field-header"><span>Detonation Efficiency (CRREL)</span></div>
         <select id="detonationMode">
           <option value="low_order">Low-Order / Blow-in-Place (~8% unconsumed residue)</option>
@@ -974,6 +982,49 @@
         </select>
       </label>
       <div class="profile-desc" id="profileDesc"></div>
+    </div>
+
+    <div class="section" id="landscapeControls" style="display:none;">
+      <div class="section-title">
+        <span>Landscape Conflict Field</span>
+        <button class="btn-subtle" id="rerollSeedBtn" style="padding:2px 7px; font-size:10.5px;">↻ Re-roll</button>
+      </div>
+      <label class="field">
+        <div class="field-header">
+          <span>Explosions (XX)</span>
+          <span class="field-val" id="blastCountVal">80 blasts</span>
+        </div>
+        <input type="range" id="blastCountSlider" min="5" max="500" step="5" value="80" />
+      </label>
+      <label class="field">
+        <div class="field-header">
+          <span>Area (YY km²)</span>
+          <span class="field-val" id="areaKm2Val">4.00 km² (2.0×2.0 km)</span>
+        </div>
+        <input type="range" id="areaKm2Slider" min="0.25" max="25" step="0.25" value="4" />
+      </label>
+      <label class="field">
+        <div class="field-header">
+          <span>Conflict Duration</span>
+          <span class="field-val" id="durationMoVal">3 months</span>
+        </div>
+        <input type="range" id="durationMoSlider" min="1" max="6" step="1" value="3" />
+      </label>
+      <label class="field">
+        <div class="field-header"><span>Spatial Pattern</span></div>
+        <select id="patternSelect">
+          <option value="uniform">Uniform Random Scatter</option>
+          <option value="belt">Minefield Belt / Frontline Corridor</option>
+          <option value="clustered">Clustered Hotspots (Contested Zones)</option>
+        </select>
+      </label>
+      <label class="field">
+        <div class="field-header">
+          <span>Low-Order / BIP Mix</span>
+          <span class="field-val" id="lowOrderPctVal">15% hotspots</span>
+        </div>
+        <input type="range" id="lowOrderPctSlider" min="0" max="100" step="5" value="15" />
+      </label>
     </div>
 
     <div class="section">
@@ -1036,7 +1087,7 @@
           <canvas id="mapCanvasA"></canvas>
         </div>
         <div class="profile-2d-wrap" id="profWrapA">
-          <span class="section-tag">Subsurface Cross-Section (24 m × 8 m depth)</span>
+          <span class="section-tag" id="profTagA">Subsurface Cross-Section (24 m × 8 m depth)</span>
           <canvas id="profCanvasA"></canvas>
         </div>
       </div>
@@ -1054,7 +1105,7 @@
           <canvas id="mapCanvasB"></canvas>
         </div>
         <div class="profile-2d-wrap" id="profWrapB">
-          <span class="section-tag">Subsurface Cross-Section B (24 m × 8 m depth)</span>
+          <span class="section-tag" id="profTagB">Subsurface Cross-Section B (24 m × 8 m depth)</span>
           <canvas id="profCanvasB"></canvas>
         </div>
       </div>
@@ -1481,6 +1532,250 @@ function evalSurfacePoint(x, z, st, cfg, spotlight) {
 }
 
 /* ============================================================================
+   4B. LANDSCAPE MULTI-EXPLOSION ENGINE (XX Blasts in 1-6 Months over YY km²)
+   ============================================================================ */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function generateBlasts(cfg) {
+  const rand = mulberry32(cfg.seed || 1337);
+  const count = cfg.blastCount || 80;
+  const durYr = (cfg.durationMonths || 3) / 12;
+  const lowFrac = (cfg.lowOrderPct != null ? cfg.lowOrderPct : 15) / 100;
+  const pattern = cfg.pattern || 'uniform';
+
+  // Cluster centers for 'clustered' mode
+  const clusters = [];
+  if (pattern === 'clustered') {
+    const cCount = 5;
+    for (let c = 0; c < cCount; c++) {
+      clusters.push({ x: (rand() - 0.5) * 0.68, z: (rand() - 0.5) * 0.68 });
+    }
+  }
+
+  const blasts = [];
+  for (let i = 0; i < count; i++) {
+    let nx, nz;
+    if (pattern === 'belt') {
+      // Diagonal frontline/minefield belt across the km² square
+      const along = (rand() - 0.5) * 0.92;
+      const across = (rand() + rand() - 1) * 0.18 + (rand() < 0.12 ? (rand() - 0.5) * 0.6 : 0);
+      const ang = -Math.PI / 5;
+      nx = along * Math.cos(ang) - across * Math.sin(ang);
+      nz = along * Math.sin(ang) + across * Math.cos(ang);
+    } else if (pattern === 'clustered') {
+      const cl = clusters[Math.floor(rand() * clusters.length)];
+      const r = Math.sqrt(-2 * Math.log(Math.max(1e-5, rand()))) * 0.105;
+      const th = rand() * Math.PI * 2;
+      nx = cl.x + Math.cos(th) * r;
+      nz = cl.z + Math.sin(th) * r;
+    } else {
+      nx = (rand() - 0.5) * 0.90;
+      nz = (rand() - 0.5) * 0.90;
+    }
+    nx = Math.max(-0.47, Math.min(0.47, nx));
+    nz = Math.max(-0.47, Math.min(0.47, nz));
+
+    blasts.push({
+      id: i,
+      nx, nz,                                   // normalized [-0.47, 0.47]
+      t0: rand() * durYr,                       // random arrival time in [0, 1-6 months]
+      isLowOrder: rand() < lowFrac,             // CRREL battlefield heterogeneity
+      massScale: 0.85 + rand() * 0.30           // ±15% charge/coupling variance
+    });
+  }
+  blasts.sort((a, b) => a.t0 - b.t0);
+  return blasts;
+}
+
+function computeLandscapeState(cfg, year, blasts) {
+  const durYr = (cfg.durationMonths || 3) / 12;
+  const avgAge = Math.max(0, year - durYr * 0.5);
+  const lowCfg = { ...cfg, detonationMode: 'low_order' };
+  const highCfg = { ...cfg, detonationMode: 'high_order' };
+  const stLow = computeScenarioState(lowCfg, avgAge);
+  const stHigh = computeScenarioState(highCfg, avgAge);
+
+  let activeCount = 0;
+  let lowOrderActive = 0;
+  for (let i = 0; i < blasts.length; i++) {
+    if (blasts[i].t0 <= year + 1e-4) {
+      activeCount++;
+      if (blasts[i].isLowOrder) lowOrderActive++;
+    }
+  }
+  const highOrderActive = activeCount - lowOrderActive;
+  const areaKm2 = Math.max(0.25, cfg.areaKm2 || 4);
+  const sideKm = Math.sqrt(areaKm2);
+  const areaHa = areaKm2 * 100;
+  const areaM2 = areaKm2 * 1e6;
+
+  // Cumulative physical & chemical loads across all active blasts
+  const totalDisplacedM3 = activeCount * stLow.displacedVolM3;
+  const totalPbKg = (activeCount * stLow.pbG) / 1000;
+  const totalCuKg = (activeCount * stLow.cuG) / 1000;
+  const totalZnKg = (activeCount * stLow.znG) / 1000;
+  const totalMetalKg = totalPbKg + totalCuKg + totalZnKg;
+  const totalPlasticKg = (activeCount * stLow.plasticG) / 1000;
+
+  // Hazard footprint per blast (crater + ejecta + downwind dust + ecological exclusion halo)
+  const lowHaloM = Math.max(18, stLow.craterRadius * 5.5 + stLow.dustPlumeLengthM * 4.5 + (stLow.rdxReachedGW ? stLow.rdxLateralM * 4.2 : 0));
+  const highHaloM = Math.max(12, stHigh.craterRadius * 4.2 + stHigh.dustPlumeLengthM * 2.4);
+  const rawImpactedM2 = lowOrderActive * Math.PI * lowHaloM * lowHaloM + highOrderActive * Math.PI * highHaloM * highHaloM;
+  // Poisson overlap correction: 1 - exp(-raw / area)
+  const overlapFrac = activeCount === 0 ? 0 : (1 - Math.exp(-rawImpactedM2 / areaM2));
+  const pctLandImpacted = Math.min(100, overlapFrac * 100);
+  const impactedHa = (pctLandImpacted / 100) * areaHa;
+
+  // Regional coalescing aquifer RDX (µg/L)
+  const densityBoost = 1 + Math.min(3.5, (lowOrderActive / Math.max(0.5, areaKm2)) * 0.14);
+  const regionalRdxGwUgL = lowOrderActive > 0
+    ? stLow.rdxGwUgL * densityBoost * (0.45 + 0.55 * Math.min(1, lowOrderActive / 12))
+    : (activeCount > 0 ? stHigh.rdxGwUgL * densityBoost : 0);
+
+  // Regional mean topsoil TNT/ADNT & Heavy Metals in affected zones
+  const lowWeight = activeCount > 0 ? (lowOrderActive / activeCount) : 0;
+  const tntTotalMgKg = activeCount > 0 ? (stLow.tntTotalMgKg * Math.min(1, lowWeight * 2.2) + stHigh.tntTotalMgKg * (1 - lowWeight)) : 0;
+  const metalMgKg = activeCount > 0 ? stLow.metalMgKg * (1 + Math.min(1.8, (activeCount / areaKm2) * 0.015)) : 0;
+
+  // Regional ecological health (weighted by % of landscape impacted)
+  const localBio = stLow.microbiomePct * lowWeight + stHigh.microbiomePct * (1 - lowWeight);
+  const localVeg = stLow.vegetationPct * lowWeight + stHigh.vegetationPct * (1 - lowWeight);
+  const regionalMicrobiomePct = 100 - overlapFrac * (100 - localBio);
+  const regionalVegPct = 100 - overlapFrac * (100 - localVeg);
+
+  const tntNorm = activeCount === 0 ? 0 : Math.min(1, Math.log10(1 + tntTotalMgKg) / 3.2);
+  const rdxNorm = activeCount === 0 ? 0 : Math.min(1, Math.log10(1 + regionalRdxGwUgL * 0.8 + stLow.rdxSurfaceMgKg * lowWeight * 0.4) / 3.2);
+  const metalNorm = activeCount === 0 ? 0 : Math.min(1, Math.log10(1 + metalMgKg * 1.6) / 2.9);
+
+  return {
+    ...stLow,
+    isLandscape: true,
+    stLow, stHigh,
+    areaKm2, sideKm, areaHa,
+    blastTotal: blasts.length,
+    activeCount, lowOrderActive, highOrderActive,
+    totalDisplacedM3, totalPbKg, totalCuKg, totalZnKg, totalMetalKg, totalPlasticKg,
+    pctLandImpacted, impactedHa,
+    rdxGwUgL: regionalRdxGwUgL,
+    tntTotalMgKg, metalMgKg,
+    microbiomePct: regionalMicrobiomePct,
+    vegetationPct: regionalVegPct,
+    tntNorm, rdxNorm, metalNorm
+  };
+}
+
+/* Fast bounded-kernel 108x108 landscape field accumulator */
+function buildLandscapeGrid(lst, cfg, spotlight, blasts, N, outNorm, outRaw) {
+  outNorm.fill(spotlight === 'bio' ? 1.0 : 0.0);
+  outRaw.fill(spotlight === 'bio' ? 100.0 : 0.0);
+  if (!lst.activeCount) return;
+
+  const windRad = (cfg.windDir * Math.PI) / 180;
+  const wx = Math.cos(windRad), wz = Math.sin(windRad);
+  const sideM = lst.sideKm * 1000;
+  const cellM = sideM / N;
+  const durYr = (cfg.durationMonths || 3) / 12;
+
+  // Base plume visual radius in grid cells (scales smoothly with areaKm2 so individual & overlapping plumes stay legible)
+  const stL = lst.stLow;
+  const stH = lst.stHigh;
+  const windFactor = stL.windFactor;
+  const dustReachM = (25 + stL.dustPlumeLengthM * 16) * (0.4 + 0.6 * Math.min(1, lst.year / 6));
+  const gwReachM = stL.rdxReachedGW ? (30 + stL.rdxLateralM * 18) : (22 + stL.craterRadius * 6);
+
+  for (let k = 0; k < blasts.length; k++) {
+    const b = blasts[k];
+    const age = lst.year - b.t0;
+    if (age < 0) break; // blasts are sorted by t0!
+
+    const st = b.isLowOrder ? stL : stH;
+    const gx = (b.nx + 0.5) * N;
+    const gz = (b.nz + 0.5) * N;
+
+    // Choose influence radius & amplitude based on spotlight chemical
+    let radM, stretchM, amp;
+    if (spotlight === 'tnt') {
+      radM = Math.max(cellM * 2.2, (b.isLowOrder ? 48 : 18) * (0.85 + 0.35 * st.surfaceSpreadGrow));
+      stretchM = b.isLowOrder ? dustReachM * 0.9 : dustReachM * 0.25;
+      amp = st.tntTotalMgKg * (b.isLowOrder ? 1.4 : 0.5) * b.massScale;
+    } else if (spotlight === 'rdx') {
+      radM = Math.max(cellM * 2.2, b.isLowOrder ? gwReachM * 0.72 : 18);
+      stretchM = b.isLowOrder ? (st.rdxReachedGW ? gwReachM * 0.85 : dustReachM * 0.45) : 12;
+      // Show surface RDX early + coalesced groundwater-footprint shadow as it spreads!
+      amp = (st.rdxSurfaceMgKg * 1.1 + (st.rdxReachedGW ? st.rdxGwUgL * 0.14 : 0)) * b.massScale;
+    } else if (spotlight === 'metal') {
+      radM = Math.max(cellM * 2.0, 34 + st.craterRadius * 6);
+      stretchM = dustReachM * 0.45;
+      amp = st.metalMgKg * 1.25 * b.massScale;
+    } else if (spotlight === 'plastic') {
+      radM = Math.max(cellM * 2.0, 38 + st.craterRadius * 6);
+      stretchM = dustReachM * 0.65;
+      amp = st.plasticGm2 * 1.3 * b.massScale;
+    } else if (spotlight === 'bio') {
+      radM = Math.max(cellM * 2.4, b.isLowOrder ? 64 : 34);
+      stretchM = dustReachM * 0.45;
+      amp = (1 - st.microbiomePct / 100) * (b.isLowOrder ? 0.95 : 0.62);
+    } else {
+      // 'all' combined
+      radM = Math.max(cellM * 2.3, b.isLowOrder ? Math.max(52, gwReachM * 0.62) : 28);
+      stretchM = b.isLowOrder ? dustReachM * 0.85 : dustReachM * 0.35;
+      const baseN = Math.max(st.tntNorm, st.rdxNorm * 0.9, st.metalNorm * 0.95);
+      amp = baseN * (b.isLowOrder ? 0.92 : 0.48) * b.massScale;
+    }
+
+    const maxCells = Math.min(24, Math.ceil((radM + stretchM) / cellM));
+    const iMin = Math.max(0, Math.floor(gx - maxCells));
+    const iMax = Math.min(N - 1, Math.ceil(gx + maxCells));
+    const jMin = Math.max(0, Math.floor(gz - maxCells));
+    const jMax = Math.min(N - 1, Math.ceil(gz + maxCells));
+
+    for (let j = jMin; j <= jMax; j++) {
+      const dzM = (j + 0.5 - gz) * cellM;
+      for (let i = iMin; i <= iMax; i++) {
+        const dxM = (i + 0.5 - gx) * cellM;
+        const dist = Math.hypot(dxM, dzM);
+        const proj = dxM * wx + dzM * wz;
+        const perp = Math.abs(-dxM * wz + dzM * wx);
+        const core = Math.exp(-Math.pow(dist / radM, 1.7));
+        const tail = (proj > 0 && stretchM > 1)
+          ? Math.exp(-Math.pow(perp / (radM * 0.72 + proj * 0.22), 2)) * Math.exp(-proj / stretchM) * (0.35 + 0.55 * windFactor)
+          : 0;
+        const w = core + tail * 0.65;
+        if (w < 0.015) continue;
+        const idx = j * N + i;
+        if (spotlight === 'bio') {
+          const dmg = Math.min(0.96, amp * w);
+          outNorm[idx] = Math.max(0.03, outNorm[idx] * (1 - dmg));
+          outRaw[idx] = outNorm[idx] * 100;
+        } else if (spotlight === 'all') {
+          outNorm[idx] = Math.min(1, outNorm[idx] + amp * w * (1 - outNorm[idx] * 0.45));
+          outRaw[idx] = outNorm[idx] * 100;
+        } else {
+          outRaw[idx] += amp * w;
+        }
+      }
+    }
+  }
+
+  // Convert accumulated raw concentrations to 0..1 log-normalized color values
+  if (spotlight !== 'bio' && spotlight !== 'all') {
+    const denom = spotlight === 'plastic' ? 2.05 : (spotlight === 'metal' ? 2.85 : 3.2);
+    const mult = spotlight === 'plastic' ? 2.2 : (spotlight === 'metal' ? 1.8 : 1.3);
+    for (let idx = 0; idx < N * N; idx++) {
+      outNorm[idx] = Math.min(1, Math.log10(1 + outRaw[idx] * mult) / denom);
+    }
+  }
+}
+
+/* ============================================================================
    5. 2D SURFACE CONTOUR MAP + SUBSURFACE CROSS-SECTION RENDERER
    ============================================================================ */
 class SurfaceAndProfile2D {
@@ -1496,6 +1791,7 @@ class SurfaceAndProfile2D {
     this.offCtx = this.offscreen.getContext('2d');
     this.imgData = this.offCtx.createImageData(this.gridN, this.gridN);
     this.fieldVals = new Float32Array(this.gridN * this.gridN);
+    this.rawVals = new Float32Array(this.gridN * this.gridN);
 
     this.hover = null;
     this.mapCanvas.addEventListener('mousemove', (e) => {
@@ -1511,6 +1807,251 @@ class SurfaceAndProfile2D {
   render(st, cfg, spotlight, layers, animTime) {
     this._renderMap(st, cfg, spotlight, layers, animTime);
     this._renderProfile(st, cfg, spotlight, layers, animTime);
+  }
+
+  renderLandscape(lst, cfg, spotlight, layers, blasts, animTime) {
+    this._renderLandscapeMap(lst, cfg, spotlight, layers, blasts, animTime);
+    this._renderLandscapeProfile(lst, cfg, spotlight, layers, blasts, animTime);
+  }
+
+  _renderLandscapeMap(lst, cfg, spotlight, layers, blasts, animTime) {
+    const rect = this.mapCanvas.parentElement.getBoundingClientRect();
+    if (rect.width < 20 || rect.height < 20) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (this.mapCanvas.width !== Math.round(rect.width * dpr) || this.mapCanvas.height !== Math.round(rect.height * dpr)) {
+      this.mapCanvas.width = Math.round(rect.width * dpr);
+      this.mapCanvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = this.mapCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = rect.width, H = rect.height;
+    const side = Math.min(W, H) * 0.94;
+    const ox = (W - side) / 2, oy = (H - side) / 2;
+    const N = this.gridN;
+
+    ctx.fillStyle = '#090e16';
+    ctx.fillRect(0, 0, W, H);
+
+    // 1. Build 108x108 multi-blast landscape grid
+    buildLandscapeGrid(lst, cfg, spotlight, blasts, N, this.fieldVals, this.rawVals);
+    const ramp = SPOTLIGHTS[spotlight].ramp;
+    const data = this.imgData.data;
+    for (let idx = 0; idx < N * N; idx++) {
+      const [r, g, b] = sampleRamp(ramp, this.fieldVals[idx]);
+      const p = idx * 4;
+      data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255;
+    }
+    this.offCtx.putImageData(this.imgData, 0, 0);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ox, oy, side, side); ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.offscreen, ox, oy, side, side);
+
+    // 2. Iso-Contours
+    if (layers.contours) {
+      const levels = spotlight === 'bio' ? [0.35, 0.65, 0.85] : [0.24, 0.48, 0.72];
+      const cellPx = side / N;
+      levels.forEach((lvl, li) => {
+        ctx.beginPath();
+        const isThresh = (li === 1);
+        ctx.strokeStyle = isThresh ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.30)';
+        ctx.lineWidth = isThresh ? 1.3 : 0.85;
+        ctx.setLineDash(isThresh ? [4, 3] : []);
+        for (let j = 0; j < N - 1; j++) {
+          for (let i = 0; i < N - 1; i++) {
+            const v00 = this.fieldVals[j * N + i], v10 = this.fieldVals[j * N + i + 1];
+            const v01 = this.fieldVals[(j + 1) * N + i], v11 = this.fieldVals[(j + 1) * N + i + 1];
+            if (lvl <= Math.min(v00, v10, v01, v11) || lvl >= Math.max(v00, v10, v01, v11)) continue;
+            const pts = [];
+            if ((v00 < lvl) !== (v10 < lvl)) pts.push([i + (lvl - v00) / (v10 - v00), j]);
+            if ((v10 < lvl) !== (v11 < lvl)) pts.push([i + 1, j + (lvl - v10) / (v11 - v10)]);
+            if ((v01 < lvl) !== (v11 < lvl)) pts.push([i + (lvl - v01) / (v11 - v01), j + 1]);
+            if ((v00 < lvl) !== (v01 < lvl)) pts.push([i, j + (lvl - v00) / (v01 - v00)]);
+            if (pts.length >= 2) {
+              ctx.moveTo(ox + pts[0][0] * cellPx, oy + pts[0][1] * cellPx);
+              ctx.lineTo(ox + pts[1][0] * cellPx, oy + pts[1][1] * cellPx);
+            }
+          }
+        }
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+    }
+
+    // 3. Kilometer Grid + Transect Line (center slice shown in profile below)
+    if (layers.grid) {
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.14)';
+      ctx.lineWidth = 1;
+      for (let g = 1; g < 4; g++) {
+        const p = g / 4;
+        ctx.beginPath(); ctx.moveTo(ox + p * side, oy); ctx.lineTo(ox + p * side, oy + side); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox, oy + p * side); ctx.lineTo(ox + side, oy + p * side); ctx.stroke();
+      }
+      // Subtle dashed transect line showing where the subsurface slice is cut
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(ox, oy + side / 2); ctx.lineTo(ox + side, oy + side / 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 4. Individual Blast Epicenters + Live Conflict-Window Flash Rings
+    for (let k = 0; k < blasts.length; k++) {
+      const b = blasts[k];
+      const age = lst.year - b.t0;
+      if (age < 0) break;
+      const px = ox + (b.nx + 0.5) * side;
+      const py = oy + (b.nz + 0.5) * side;
+
+      // Brief impact flash ring during the 1-6 month conflict window
+      if (age < 0.08) {
+        const f = 1 - age / 0.08;
+        ctx.strokeStyle = `rgba(254, 240, 138, ${f * 0.9})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(px, py, 3 + (1 - f) * 14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (b.isLowOrder) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.52)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(px, py, 2.0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    // 5. Wind Drift Particles across Landscape
+    if (layers.dust && cfg.windSpeed > 0.5) {
+      const windRad = (cfg.windDir * Math.PI) / 180;
+      const wx = Math.cos(windRad), wz = Math.sin(windRad);
+      ctx.fillStyle = 'rgba(241, 217, 174, 0.55)';
+      for (let k = 0; k < 28; k++) {
+        const sx = ((k * 0.618) % 1), sz = ((k * 0.382) % 1);
+        const shift = (animTime * (0.04 + cfg.windSpeed * 0.008)) % 1;
+        const px = ox + (((sx + wx * shift) % 1 + 1) % 1) * side;
+        const py = oy + (((sz + wz * shift) % 1 + 1) % 1) * side;
+        ctx.beginPath(); ctx.arc(px, py, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ox, oy, side, side);
+
+    // Dynamic km/m scale bar
+    const barKm = lst.sideKm >= 2.5 ? 1.0 : (lst.sideKm >= 1.0 ? 0.5 : 0.2);
+    const barPx = (barKm / lst.sideKm) * side;
+    const bx = ox + 12, by = oy + side - 14;
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 4); ctx.lineTo(bx, by); ctx.lineTo(bx + barPx, by); ctx.lineTo(bx + barPx, by - 4);
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText(barKm >= 1 ? `${barKm.toFixed(0)} km` : `${Math.round(barKm * 1000)} m`, bx + barPx / 2 - 14, by - 5);
+
+    // Hover Probe in km coordinates
+    if (this.hover && this.hover.mx >= ox && this.hover.mx <= ox + side && this.hover.my >= oy && this.hover.my <= oy + side) {
+      const fx = (this.hover.mx - ox) / side;
+      const fy = (this.hover.my - oy) / side;
+      const gi = Math.min(N - 1, Math.max(0, Math.floor(fx * N)));
+      const gj = Math.min(N - 1, Math.max(0, Math.floor(fy * N)));
+      const raw = this.rawVals[gj * N + gi];
+      const unit = SPOTLIGHTS[spotlight].unit;
+      const valStr = raw < 0.01 ? '<0.01' : (raw < 10 ? raw.toFixed(2) : raw.toFixed(0));
+      this.probeEl.style.display = 'block';
+      this.probeEl.style.left = `${Math.min(W - 190, this.hover.mx + 14)}px`;
+      this.probeEl.style.top = `${Math.max(10, this.hover.my - 36)}px`;
+      this.probeEl.innerHTML = `(${(fx * lst.sideKm).toFixed(2)}, ${(fy * lst.sideKm).toFixed(2)}) km · <strong>${valStr} ${unit}</strong>`;
+    }
+  }
+
+  _renderLandscapeProfile(lst, cfg, spotlight, layers, blasts) {
+    const rect = this.profCanvas.parentElement.getBoundingClientRect();
+    if (rect.width < 20 || rect.height < 20) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (this.profCanvas.width !== Math.round(rect.width * dpr) || this.profCanvas.height !== Math.round(rect.height * dpr)) {
+      this.profCanvas.width = Math.round(rect.width * dpr);
+      this.profCanvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = this.profCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = rect.width, H = rect.height;
+    const padL = 34, padR = 14, padT = 22, padB = 10;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const yToPx = (depthM) => padT + (depthM / 8) * plotH;
+
+    ctx.fillStyle = '#090e16';
+    ctx.fillRect(0, 0, W, H);
+
+    const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+    ctx.fillStyle = hex(lst.env.colors.topsoil); ctx.fillRect(padL, yToPx(0), plotW, yToPx(0.8) - yToPx(0));
+    ctx.fillStyle = hex(lst.env.colors.subsoil); ctx.fillRect(padL, yToPx(0.8), plotW, yToPx(2.8) - yToPx(0.8));
+    ctx.fillStyle = hex(lst.env.colors.parent);  ctx.fillRect(padL, yToPx(2.8), plotW, yToPx(8) - yToPx(2.8));
+
+    const wtY = yToPx(lst.waterTableDepth);
+    if (layers.water) {
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.34)';
+      ctx.fillRect(padL, wtY, plotW, yToPx(8) - wtY);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(padL, wtY); ctx.lineTo(padL + plotW, wtY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#7dd3fc'; ctx.font = '9.5px ui-monospace, monospace';
+      ctx.fillText(`Aquifer (${lst.waterTableDepth.toFixed(1)}m)`, padL + plotW - 96, wtY - 4);
+    }
+
+    const dim = (key) => (spotlight === 'all' || spotlight === key) ? 1.0 : 0.15;
+    // Project blasts near the central transect (|nz| < 0.24) onto the aquifer slice
+    for (let k = 0; k < blasts.length; k++) {
+      const b = blasts[k];
+      if (b.t0 > lst.year) break;
+      if (Math.abs(b.nz) > 0.24) continue;
+      const px = padL + (b.nx + 0.5) * plotW;
+      const st = b.isLowOrder ? lst.stLow : lst.stHigh;
+
+      // Coalescing RDX plumes from low-order hotspots
+      if (b.isLowOrder && st.rdxNorm > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = dim('rdx');
+        const colBot = yToPx(Math.min(lst.waterTableDepth, st.rdxDepthM));
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.14 + st.rdxNorm * 0.42})`;
+        ctx.fillRect(px - 6, yToPx(0.3), 12, Math.max(4, colBot - yToPx(0.3)));
+        if (st.rdxReachedGW) {
+          const latPx = Math.max(18, (st.rdxLateralM * 18 / (lst.sideKm * 1000)) * plotW + 18);
+          const thPx = Math.min(plotH * 0.32, 18 + (st.rdxDepthM - lst.waterTableDepth) * 6);
+          const g = ctx.createRadialGradient(px + latPx * 0.25, wtY + thPx * 0.45, 2, px + latPx * 0.25, wtY + thPx * 0.45, latPx);
+          g.addColorStop(0, `rgba(56, 189, 248, ${0.32 + st.rdxNorm * 0.5})`);
+          g.addColorStop(1, 'rgba(14, 165, 233, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.ellipse(px + latPx * 0.25, wtY + thPx * 0.45, latPx, thPx, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      // Shallow TNT bound pockets
+      if (b.isLowOrder && st.tntNorm > 0.03) {
+        ctx.save(); ctx.globalAlpha = dim('tnt');
+        ctx.fillStyle = `rgba(245, 158, 11, ${0.25 + st.tntNorm * 0.55})`;
+        ctx.beginPath(); ctx.ellipse(px, yToPx(0.5), 11, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      // Heavy metal surface ticks + tiny crater notch
+      ctx.save(); ctx.globalAlpha = dim('metal');
+      ctx.fillStyle = '#e879f9';
+      ctx.beginPath(); ctx.arc(px, yToPx(0.22), b.isLowOrder ? 2.2 : 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#090e16';
+      ctx.beginPath(); ctx.arc(px, yToPx(0), b.isLowOrder ? 4.2 : 2.8, 0, Math.PI); ctx.fill();
+    }
+
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.7)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(padL, yToPx(0)); ctx.lineTo(padL + plotW, yToPx(0)); ctx.stroke();
+
+    ctx.fillStyle = '#64748b'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+    [0, 2, 4, 6, 8].forEach(dm => ctx.fillText(`-${dm}m`, padL - 4, yToPx(dm) + 3));
+    ctx.textAlign = 'left';
   }
 
   _renderMap(st, cfg, spotlight, layers, animTime) {
@@ -2036,6 +2577,7 @@ class CraterDiorama3D {
     this.tntMat.opacity = (0.1 + st.tntNorm * 0.34) * dim('tnt');
 
     this.rdxGroup.visible = st.rdxNorm > 0.015;
+    this.rdxColMesh.visible = true;
     const colH = Math.max(0.4, Math.min(st.waterTableDepth, st.rdxDepthM) - st.craterDepth * 0.35);
     this.rdxColMesh.scale.set(Math.max(0.6, st.craterRadius * 0.95), colH, Math.max(0.6, st.craterRadius * 0.95));
     this.rdxColMesh.position.set(0, -st.craterDepth * 0.35 - colH / 2, 0);
@@ -2076,6 +2618,64 @@ class CraterDiorama3D {
     }
   }
 
+  updateLandscape(lst, cfg, spotlight, layers, blasts) {
+    const N = this.segs + 1;
+    if (!this._lNorm || this._lNorm.length !== N * N) {
+      this._lNorm = new Float32Array(N * N);
+      this._lRaw = new Float32Array(N * N);
+    }
+    buildLandscapeGrid(lst, cfg, spotlight, blasts, N, this._lNorm, this._lRaw);
+    const pos = this.terrainGeo.attributes.position;
+    const col = this.terrainGeo.attributes.color;
+    const ramp = SPOTLIGHTS[spotlight].ramp;
+    const cTop = new THREE.Color(lst.env.colors.topsoil);
+    const cTmp = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i++) {
+      const v = this._lNorm[i] || 0;
+      const [r, g, b] = sampleRamp(ramp, v);
+      cTmp.setRGB(r / 255, g / 255, b / 255);
+      if (spotlight !== 'bio' && v < 0.08) cTmp.lerp(cTop, 0.45);
+      col.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
+      // Subtle crater depression texture where hazard is concentrated
+      const dep = (spotlight !== 'bio' && v > 0.35) ? -(v - 0.35) * 0.75 : 0;
+      pos.setY(i, dep);
+    }
+    pos.needsUpdate = true; col.needsUpdate = true;
+    this.terrainGeo.computeVertexNormals();
+
+    const cSub = new THREE.Color(lst.env.colors.subsoil);
+    const cPar = new THREE.Color(lst.env.colors.parent);
+    const cAq = new THREE.Color(0x0c4a6e);
+    this.walls.forEach((wall) => {
+      const wp = wall.geometry.attributes.position, wc = wall.geometry.attributes.color;
+      for (let i = 0; i < wp.count; i++) {
+        const d = (this.depth / 2) - wp.getY(i);
+        cTmp.copy(d < 0.8 ? cTop : d < 2.8 ? cSub : cPar);
+        if (d > lst.waterTableDepth) cTmp.lerp(cAq, 0.55);
+        wc.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
+      }
+      wc.needsUpdate = true;
+    });
+
+    this.waterTableMesh.visible = layers.water;
+    this.waterTableMesh.position.y = -lst.waterTableDepth;
+    this.poolMesh.visible = false;
+    this.tntMesh.visible = false;
+    this.vegMesh.visible = false;
+
+    const dim = (key) => (spotlight === 'all' || spotlight === key) ? 1.0 : 0.14;
+    this.rdxGroup.visible = lst.rdxNorm > 0.02 && lst.lowOrderActive > 0;
+    if (this.rdxGroup.visible) {
+      this.rdxColMesh.visible = false;
+      this.rdxGwMesh.visible = lst.stLow.rdxReachedGW;
+      const spread = Math.min(10.5, 3.5 + (lst.pctLandImpacted / 100) * 8.5);
+      this.rdxGwMesh.scale.set(spread, 1.35, spread * 0.9);
+      this.rdxGwMesh.position.set(0, -lst.waterTableDepth - 0.6, 0);
+      this.rdxGwMat.opacity = (0.14 + lst.rdxNorm * 0.35) * dim('rdx');
+    }
+  }
+
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     if (w < 10 || h < 10) return;
@@ -2090,6 +2690,7 @@ class CraterDiorama3D {
    7. APPLICATION STATE & UI WIRING
    ============================================================================ */
 const state = {
+  scaleMode: 'single',   // 'single' | 'landscape'
   renderMode: '2d',      // '2d' | '3d'
   viewMode: 'single',    // 'single' | 'compare'
   activeSlot: 'A',
@@ -2100,10 +2701,23 @@ const state = {
   speed: 2.2,
   layers: { contours: true, ghostRim: true, water: true, dust: true, veg: true, grid: true },
   scenarios: {
-    A: { profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'chernozem', rainMm: 580, windSpeed: 4.8, windDir: 65 },
-    B: { profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'sandy', rainMm: 780, windSpeed: 5.5, windDir: 65 }
+    A: {
+      profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'chernozem', rainMm: 580, windSpeed: 4.8, windDir: 65,
+      blastCount: 80, areaKm2: 4.0, durationMonths: 3, pattern: 'uniform', lowOrderPct: 15, seed: 1337
+    },
+    B: {
+      profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'sandy', rainMm: 780, windSpeed: 5.5, windDir: 65,
+      blastCount: 80, areaKm2: 4.0, durationMonths: 3, pattern: 'belt', lowOrderPct: 15, seed: 2026
+    }
   }
 };
+const blastsCache = {
+  A: generateBlasts(state.scenarios.A),
+  B: generateBlasts(state.scenarios.B)
+};
+function rebuildBlasts(slot) {
+  blastsCache[slot] = generateBlasts(state.scenarios[slot]);
+}
 
 // Populate selects
 const profileSelect = document.getElementById('profileSelect');
@@ -2150,9 +2764,31 @@ function syncControlsFromSlot() {
   document.getElementById('windDirSlider').value = cfg.windDir;
   document.getElementById('windDirVal').textContent = `${cfg.windDir}° (${windCompass(cfg.windDir)})`;
 
+  // Landscape controls sync
+  document.getElementById('blastCountSlider').value = cfg.blastCount;
+  document.getElementById('blastCountVal').textContent = `${cfg.blastCount} blasts`;
+  document.getElementById('areaKm2Slider').value = cfg.areaKm2;
+  const skm = Math.sqrt(cfg.areaKm2).toFixed(2);
+  document.getElementById('areaKm2Val').textContent = `${cfg.areaKm2.toFixed(2)} km² (${skm}×${skm} km)`;
+  document.getElementById('durationMoSlider').value = cfg.durationMonths;
+  document.getElementById('durationMoVal').textContent = `${cfg.durationMonths} ${cfg.durationMonths === 1 ? 'month' : 'months'}`;
+  document.getElementById('patternSelect').value = cfg.pattern;
+  document.getElementById('lowOrderPctSlider').value = cfg.lowOrderPct;
+  document.getElementById('lowOrderPctVal').textContent = `${cfg.lowOrderPct}% hotspots`;
+
   const sl = document.getElementById('slotLabel');
   sl.textContent = state.viewMode === 'compare' ? `Scenario ${state.activeSlot}` : 'Active Scenario';
   sl.style.color = state.activeSlot === 'A' ? '#38bdf8' : '#f59e0b';
+}
+
+function setScaleMode(sMode) {
+  state.scaleMode = sMode;
+  document.querySelectorAll('#scaleModeToggle button').forEach(b => b.classList.toggle('active', b.dataset.scale === sMode));
+  const isLand = sMode === 'landscape';
+  document.getElementById('landscapeControls').style.display = isLand ? 'block' : 'none';
+  document.getElementById('singleDetModeField').style.display = isLand ? 'none' : 'block';
+  syncControlsFromSlot();
+  refreshUI();
 }
 
 function setViewMode(mode) {
@@ -2207,18 +2843,26 @@ function enterSim(setupFn) {
   refreshUI();
 }
 document.getElementById('launchDefault').addEventListener('click', () => enterSim(() => {
+  setScaleMode('single');
+  setViewMode('single');
+  setSpotlight('all');
+}));
+document.getElementById('launchLandscape').addEventListener('click', () => enterSim(() => {
+  setScaleMode('landscape');
   setViewMode('single');
   setSpotlight('all');
 }));
 document.getElementById('launchCompareSoil').addEventListener('click', () => enterSim(() => {
-  state.scenarios.A = { profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'chernozem', rainMm: 580, windSpeed: 4.8, windDir: 65 };
-  state.scenarios.B = { profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'sandy', rainMm: 780, windSpeed: 5.5, windDir: 65 };
+  state.scenarios.A = { ...state.scenarios.A, profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'chernozem', rainMm: 580, windSpeed: 4.8, windDir: 65 };
+  state.scenarios.B = { ...state.scenarios.B, profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'sandy', rainMm: 780, windSpeed: 5.5, windDir: 65 };
+  setScaleMode('single');
   setViewMode('compare');
   setSpotlight('rdx');
 }));
 document.getElementById('launchCompareMine').addEventListener('click', () => enterSim(() => {
-  state.scenarios.A = { profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'chernozem', rainMm: 580, windSpeed: 4.8, windDir: 65 };
-  state.scenarios.B = { profileId: 'pmn2', massKg: 0.10, detonationMode: 'low_order', envId: 'chernozem', rainMm: 580, windSpeed: 4.8, windDir: 65 };
+  state.scenarios.A = { ...state.scenarios.A, profileId: 'tm62m', massKg: 7.5, detonationMode: 'low_order', envId: 'chernozem', rainMm: 580, windSpeed: 4.8, windDir: 65 };
+  state.scenarios.B = { ...state.scenarios.B, profileId: 'pmn2', massKg: 0.10, detonationMode: 'low_order', envId: 'chernozem', rainMm: 580, windSpeed: 4.8, windDir: 65 };
+  setScaleMode('single');
   setViewMode('compare');
   setSpotlight('all');
 }));
@@ -2229,6 +2873,7 @@ document.getElementById('openWelcomeBtn').addEventListener('click', () => {
 });
 
 // Header & Spotlight Listeners
+document.querySelectorAll('#scaleModeToggle button').forEach(b => b.addEventListener('click', () => setScaleMode(b.dataset.scale)));
 document.querySelectorAll('#renderModeToggle button').forEach(b => b.addEventListener('click', () => setRenderMode(b.dataset.render)));
 document.querySelectorAll('#viewModeToggle button').forEach(b => b.addEventListener('click', () => setViewMode(b.dataset.mode)));
 document.querySelectorAll('#spotlightBar .spot-pill').forEach(p => p.addEventListener('click', () => setSpotlight(p.dataset.spot)));
@@ -2287,6 +2932,41 @@ document.getElementById('windDirSlider').addEventListener('input', (e) => {
   document.getElementById(id).addEventListener('change', (e) => { state.layers[key] = e.target.checked; });
 });
 
+// Landscape Field Control Listeners
+document.getElementById('blastCountSlider').addEventListener('input', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.blastCount = parseInt(e.target.value, 10);
+  document.getElementById('blastCountVal').textContent = `${cfg.blastCount} blasts`;
+  rebuildBlasts(state.activeSlot); refreshUI();
+});
+document.getElementById('areaKm2Slider').addEventListener('input', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.areaKm2 = parseFloat(e.target.value);
+  const skm = Math.sqrt(cfg.areaKm2).toFixed(2);
+  document.getElementById('areaKm2Val').textContent = `${cfg.areaKm2.toFixed(2)} km² (${skm}×${skm} km)`;
+  refreshUI();
+});
+document.getElementById('durationMoSlider').addEventListener('input', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.durationMonths = parseInt(e.target.value, 10);
+  document.getElementById('durationMoVal').textContent = `${cfg.durationMonths} ${cfg.durationMonths === 1 ? 'month' : 'months'}`;
+  rebuildBlasts(state.activeSlot); refreshUI();
+});
+document.getElementById('patternSelect').addEventListener('change', (e) => {
+  state.scenarios[state.activeSlot].pattern = e.target.value;
+  rebuildBlasts(state.activeSlot); refreshUI();
+});
+document.getElementById('lowOrderPctSlider').addEventListener('input', (e) => {
+  const cfg = state.scenarios[state.activeSlot];
+  cfg.lowOrderPct = parseInt(e.target.value, 10);
+  document.getElementById('lowOrderPctVal').textContent = `${cfg.lowOrderPct}% hotspots`;
+  rebuildBlasts(state.activeSlot); refreshUI();
+});
+document.getElementById('rerollSeedBtn').addEventListener('click', () => {
+  state.scenarios[state.activeSlot].seed = Math.floor(Math.random() * 999999) + 1;
+  rebuildBlasts(state.activeSlot); refreshUI();
+});
+
 // Inspector Tabs
 document.querySelectorAll('.inspector-tabs button').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -2323,13 +3003,32 @@ function fmtConc(val, unit) {
 
 function renderInspector(stA, stB) {
   const isCmp = state.viewMode === 'compare';
-  document.getElementById('badgeA').innerHTML = `
+  const isLand = state.scaleMode === 'landscape';
+
+  document.getElementById('profTagA').textContent = isLand
+    ? `Regional Aquifer Transect (${stA.sideKm.toFixed(2)} km × 8 m depth)`
+    : 'Subsurface Cross-Section (24 m × 8 m depth)';
+  if (isCmp) {
+    document.getElementById('profTagB').textContent = isLand
+      ? `Regional Aquifer Transect B (${stB.sideKm.toFixed(2)} km × 8 m depth)`
+      : 'Subsurface Cross-Section B (24 m × 8 m depth)';
+  }
+
+  document.getElementById('badgeA').innerHTML = isLand ? `
+    <div class="tag" style="color:#38bdf8;">${isCmp ? 'Landscape A' : 'Landscape Field'} · Year ${stA.year.toFixed(1)}</div>
+    <div class="title">${stA.activeCount}/${stA.blastTotal} Blasts · ${stA.areaKm2.toFixed(2)} km² (${stA.sideKm.toFixed(2)}×${stA.sideKm.toFixed(2)} km)</div>
+    <div class="sub">${stA.prof.shortName} · ${stA.env.shortName} · ${stA.lowOrderActive} Low-Order hotspots</div>
+  ` : `
     <div class="tag" style="color:#38bdf8;">${isCmp ? 'Scenario A' : 'Active Simulation'} · Year ${stA.year.toFixed(1)}</div>
     <div class="title">${stA.prof.shortName} (${stA.W.toFixed(2)} kg)</div>
     <div class="sub">${stA.env.shortName} · ${stA.isLowOrder ? 'Low-Order / BIP' : 'High-Order'} · Crater ${(stA.craterRadius*2).toFixed(1)}m Ø</div>
   `;
   if (isCmp) {
-    document.getElementById('badgeB').innerHTML = `
+    document.getElementById('badgeB').innerHTML = isLand ? `
+      <div class="tag" style="color:#f59e0b;">Landscape B · Year ${stB.year.toFixed(1)}</div>
+      <div class="title">${stB.activeCount}/${stB.blastTotal} Blasts · ${stB.areaKm2.toFixed(2)} km²</div>
+      <div class="sub">${stB.prof.shortName} · ${stB.env.shortName} · ${stB.lowOrderActive} Low-Order hotspots</div>
+    ` : `
       <div class="tag" style="color:#f59e0b;">Scenario B · Year ${stB.year.toFixed(1)}</div>
       <div class="title">${stB.prof.shortName} (${stB.W.toFixed(2)} kg)</div>
       <div class="sub">${stB.env.shortName} · ${stB.isLowOrder ? 'Low-Order / BIP' : 'High-Order'} · Crater ${(stB.craterRadius*2).toFixed(1)}m Ø</div>
@@ -2337,7 +3036,46 @@ function renderInspector(stA, stB) {
   }
 
   const epaRdxExceeded = stA.rdxGwUgL > 2.0;
-  document.getElementById('tab-metrics').innerHTML = `
+  document.getElementById('tab-metrics').innerHTML = isLand ? `
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="k-label">Detonated Blasts</div>
+        <div class="k-val">${stA.activeCount} / ${stA.blastTotal}</div>
+        ${isCmp ? `<div class="k-b">B: ${stB.activeCount} / ${stB.blastTotal}</div>` : `<div class="k-sub">${stA.lowOrderActive} low-order hotspots</div>`}
+      </div>
+      <div class="kpi">
+        <div class="k-label">Land Area Impacted</div>
+        <div class="k-val" style="color:var(--tnt);">${stA.pctLandImpacted.toFixed(1)}%</div>
+        ${isCmp ? `<div class="k-b">B: ${stB.pctLandImpacted.toFixed(1)}% (${stB.impactedHa.toFixed(1)} ha)</div>` : `<div class="k-sub">${stA.impactedHa.toFixed(1)} / ${stA.areaHa.toFixed(0)} hectares</div>`}
+      </div>
+      <div class="kpi">
+        <div class="k-label">Regional Aquifer RDX</div>
+        <div class="k-val" style="color:var(--rdx);">${stA.stLow.rdxReachedGW && stA.activeCount > 0 ? fmtConc(stA.rdxGwUgL, 'µg/L') : 'In Vadose'}</div>
+        ${isCmp ? `<div class="k-b">B: ${stB.stLow.rdxReachedGW && stB.activeCount > 0 ? fmtConc(stB.rdxGwUgL, 'µg/L') : 'In Vadose'}</div>` : `<div class="k-sub">${epaRdxExceeded ? 'Exceeds EPA 2 µg/L advisory' : `WT ${stA.waterTableDepth.toFixed(1)} m depth`}</div>`}
+      </div>
+      <div class="kpi">
+        <div class="k-label">Cumulative Heavy Metals</div>
+        <div class="k-val" style="color:var(--metal);">${stA.totalMetalKg.toFixed(2)} kg</div>
+        ${isCmp ? `<div class="k-b">B: ${stB.totalMetalKg.toFixed(2)} kg</div>` : `<div class="k-sub">Pb ${stA.totalPbKg.toFixed(2)} · Cu ${stA.totalCuKg.toFixed(2)} · Zn ${stA.totalZnKg.toFixed(2)} kg</div>`}
+      </div>
+    </div>
+    <div class="section-title"><span>Regional Ecological Status (Yr ${stA.year.toFixed(1)})</span></div>
+    <div class="bar-metric">
+      <div class="bar-metric-head"><span>Regional Soil Microbiome</span><span>${stA.microbiomePct.toFixed(0)}%${isCmp ? ` | B: ${stB.microbiomePct.toFixed(0)}%` : ''}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${stA.microbiomePct}%; background:var(--bio);"></div></div>
+    </div>
+    <div class="bar-metric">
+      <div class="bar-metric-head"><span>Regional Vegetation Cover</span><span>${stA.vegetationPct.toFixed(0)}%${isCmp ? ` | B: ${stB.vegetationPct.toFixed(0)}%` : ''}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${stA.vegetationPct}%; background:var(--veg);"></div></div>
+    </div>
+    <div class="bar-metric">
+      <div class="bar-metric-head"><span>Landscape Contamination Footprint</span><span>${stA.pctLandImpacted.toFixed(1)}%${isCmp ? ` | B: ${stB.pctLandImpacted.toFixed(1)}%` : ''}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${stA.pctLandImpacted}%; background:var(--tnt);"></div></div>
+    </div>
+    <div class="profile-desc" style="margin-top:8px;">
+      <strong>Cumulative Physical Legacy:</strong> ${stA.totalDisplacedM3.toFixed(0)} m³ soil inverted · ${stA.totalPlasticKg.toFixed(1)} kg shattered plastic/Bakelite across ${stA.areaKm2.toFixed(2)} km².
+    </div>
+  ` : `
     <div class="kpi-grid">
       <div class="kpi">
         <div class="k-label">Crater Diameter / Depth</div>
@@ -2459,12 +3197,12 @@ function drawSingleChart(canvasId, kind) {
   ctx.textAlign = 'center';
   [0, 10, 20, 30].forEach(yr => ctx.fillText(`${yr}y`, padL + (yr / 30) * plotW, H - 3));
 
-  const steps = 60, isCmp = state.viewMode === 'compare';
+  const steps = 60, isCmp = state.viewMode === 'compare', isLand = state.scaleMode === 'landscape';
   const ptsA = [], ptsB = [];
   for (let i = 0; i <= steps; i++) {
     const yr = (i / steps) * 30;
-    ptsA.push(computeScenarioState(state.scenarios.A, yr));
-    if (isCmp) ptsB.push(computeScenarioState(state.scenarios.B, yr));
+    ptsA.push(isLand ? computeLandscapeState(state.scenarios.A, yr, blastsCache.A) : computeScenarioState(state.scenarios.A, yr));
+    if (isCmp) ptsB.push(isLand ? computeLandscapeState(state.scenarios.B, yr, blastsCache.B) : computeScenarioState(state.scenarios.B, yr));
   }
 
   function plotCurve(pts, getter, color, band, dashed) {
@@ -2520,8 +3258,13 @@ function drawSingleChart(canvasId, kind) {
 let cachedStA, cachedStB;
 function refreshUI() {
   document.getElementById('yearReadout').textContent = `Year ${state.year.toFixed(1)}`;
-  cachedStA = computeScenarioState(state.scenarios.A, state.year);
-  cachedStB = computeScenarioState(state.scenarios.B, state.year);
+  if (state.scaleMode === 'landscape') {
+    cachedStA = computeLandscapeState(state.scenarios.A, state.year, blastsCache.A);
+    cachedStB = computeLandscapeState(state.scenarios.B, state.year, blastsCache.B);
+  } else {
+    cachedStA = computeScenarioState(state.scenarios.A, state.year);
+    cachedStB = computeScenarioState(state.scenarios.B, state.year);
+  }
   renderInspector(cachedStA, cachedStB);
   drawCharts();
 }
@@ -2543,7 +3286,9 @@ function animate(ts) {
   lastTs = ts;
 
   if (state.playing) {
-    state.year += dt * state.speed;
+    // Move slightly slower during Months 0-6 in Landscape mode so user sees explosions arrive!
+    const rateMult = (state.scaleMode === 'landscape' && state.year < 0.6) ? 0.22 : 1.0;
+    state.year += dt * state.speed * rateMult;
     if (state.year >= 30) {
       state.year = 30;
       state.playing = false;
@@ -2554,17 +3299,34 @@ function animate(ts) {
   }
 
   const animTime = ts * 0.001;
+  const isLand = state.scaleMode === 'landscape';
   if (state.renderMode === '2d') {
-    view2dA.render(cachedStA, state.scenarios.A, state.spotlight, state.layers, animTime);
-    if (state.viewMode === 'compare') {
-      view2dB.render(cachedStB, state.scenarios.B, state.spotlight, state.layers, animTime);
+    if (isLand) {
+      view2dA.renderLandscape(cachedStA, state.scenarios.A, state.spotlight, state.layers, blastsCache.A, animTime);
+      if (state.viewMode === 'compare') {
+        view2dB.renderLandscape(cachedStB, state.scenarios.B, state.spotlight, state.layers, blastsCache.B, animTime);
+      }
+    } else {
+      view2dA.render(cachedStA, state.scenarios.A, state.spotlight, state.layers, animTime);
+      if (state.viewMode === 'compare') {
+        view2dB.render(cachedStB, state.scenarios.B, state.spotlight, state.layers, animTime);
+      }
     }
   } else if (dioramaA) {
-    dioramaA.update(cachedStA, state.scenarios.A, state.spotlight, state.layers);
-    dioramaA.render();
-    if (state.viewMode === 'compare' && dioramaB) {
-      dioramaB.update(cachedStB, state.scenarios.B, state.spotlight, state.layers);
-      dioramaB.render();
+    if (isLand) {
+      dioramaA.updateLandscape(cachedStA, state.scenarios.A, state.spotlight, state.layers, blastsCache.A);
+      dioramaA.render();
+      if (state.viewMode === 'compare' && dioramaB) {
+        dioramaB.updateLandscape(cachedStB, state.scenarios.B, state.spotlight, state.layers, blastsCache.B);
+        dioramaB.render();
+      }
+    } else {
+      dioramaA.update(cachedStA, state.scenarios.A, state.spotlight, state.layers);
+      dioramaA.render();
+      if (state.viewMode === 'compare' && dioramaB) {
+        dioramaB.update(cachedStB, state.scenarios.B, state.spotlight, state.layers);
+        dioramaB.render();
+      }
     }
   }
 }
