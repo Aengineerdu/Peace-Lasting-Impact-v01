@@ -196,17 +196,72 @@
     color: #cbd5e1;
   }
 
+  .welcome-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-left: 4px solid #f59e0b;
+    border-radius: 9px;
+    padding: 11px 14px;
+    margin-bottom: 18px;
+    color: #fef3c7;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .welcome-warning strong {
+    color: #fbbf24;
+    letter-spacing: 0.3px;
+  }
+  .welcome-warning .warn-icon {
+    font-size: 17px;
+    line-height: 1.2;
+    flex-shrink: 0;
+  }
+
   /* ==================== MAIN APP LAYOUT ==================== */
   .app {
     display: grid;
-    grid-template-rows: 50px 42px 1fr 196px;
+    grid-template-rows: 28px 50px 42px 1fr 196px;
     grid-template-columns: 292px 1fr 324px;
     height: 100vh;
     width: 100vw;
   }
 
+  /* Persistent Unverified Proof-of-Concept Banner */
+  .poc-banner {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    background: linear-gradient(90deg, rgba(180, 83, 9, 0.38), rgba(153, 27, 27, 0.36), rgba(180, 83, 9, 0.38));
+    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 0 14px;
+    z-index: 25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .poc-banner strong {
+    color: #fbbf24;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-size: 10.5px;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
   /* Header */
   header {
+    grid-row: 2;
     grid-column: 1 / -1;
     display: flex;
     align-items: center;
@@ -285,9 +340,9 @@
   }
   .btn-subtle:hover { background: #1e2d42; border-color: var(--border-strong); }
 
-  /* Spotlight Bar (Row 2, Col 2) */
+  /* Spotlight Bar (Row 3, Col 2) */
   .spotlight-bar {
-    grid-row: 2;
+    grid-row: 3;
     grid-column: 2;
     background: #0c121c;
     border-bottom: 1px solid var(--border);
@@ -331,7 +386,7 @@
 
   /* Left Control Panel */
   aside.controls {
-    grid-row: 2 / 5;
+    grid-row: 3 / 6;
     grid-column: 1;
     background: var(--panel-solid);
     border-right: 1px solid var(--border);
@@ -436,9 +491,9 @@
   .layer-toggle input { accent-color: var(--accent); cursor: pointer; }
   .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
-  /* Main Viewport Area (Row 3, Col 2) */
+  /* Main Viewport Area (Row 4, Col 2) */
   main.viewport-wrap {
-    grid-row: 3;
+    grid-row: 4;
     grid-column: 2;
     position: relative;
     background: radial-gradient(circle at 50% 35%, #131e2e 0%, #080d14 82%);
@@ -590,7 +645,7 @@
 
   /* Right Inspector Panel */
   aside.inspector {
-    grid-row: 2 / 5;
+    grid-row: 3 / 6;
     grid-column: 3;
     background: var(--panel-solid);
     border-left: 1px solid var(--border);
@@ -694,9 +749,9 @@
   .conf-card p { font-size: 11.2px; color: var(--muted); }
   .conf-card .cite { font-size: 10px; color: var(--dim); margin-top: 4px; font-style: italic; }
 
-  /* Bottom Timeline + Charts Bar (Row 4, Col 2) */
+  /* Bottom Timeline + Charts Bar (Row 5, Col 2) */
   section.bottom-dock {
-    grid-row: 4;
+    grid-row: 5;
     grid-column: 2;
     background: var(--panel-solid);
     border-top: 1px solid var(--border);
@@ -793,6 +848,14 @@
       environments, rainfall, and wind regimes.
     </p>
 
+    <div class="welcome-warning" role="alert">
+      <span class="warn-icon" aria-hidden="true">⚠</span>
+      <div>
+        <strong>UNVERIFIED SIMULATION — PROOF OF CONCEPT ONLY:</strong>
+        This simulation has <strong>not</strong> been empirically verified or calibrated against field measurements. It exists strictly as a proof-of-concept and foundation for future scientific and peace-engineering development. Do not use its outputs for operational, remediation, agricultural, or safety decisions.
+      </div>
+    </div>
+
     <div class="welcome-pillars">
       <div class="pillar">
         <div class="pillar-tag" style="color:#f59e0b;">1. Spotlight Any Chemical</div>
@@ -839,6 +902,12 @@
 
 <!-- ==================== MAIN APPLICATION ==================== -->
 <div class="app">
+  <!-- UNVERIFIED PROOF-OF-CONCEPT WARNING BANNER -->
+  <div class="poc-banner" role="alert">
+    <strong>⚠ Unverified Simulation</strong>
+    <span>Proof-of-concept for exploration and future development only — not empirically validated for field, remediation, or safety decisions.</span>
+  </div>
+
   <!-- HEADER -->
   <header>
     <div class="brand">

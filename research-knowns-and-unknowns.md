@@ -1,6 +1,9 @@
 # Peace Engineering: Long-Term Environmental & Biological Impacts of Landmine Detonations
 ## Scientific Basis: What Is Known, Partially Known, and Unknown
 
+> [!WARNING]
+> **Unverified Simulation — Proof of Concept Only:** The accompanying interactive simulation has **not** been empirically verified or calibrated against field measurements. It exists strictly for proof-of-concept demonstration and future development, and must not be used for operational, remediation, agricultural, or safety decisions.
+
 > **Context:** This report accompanies the interactive Peace Engineering simulation ([index.html](file:///i:/GitHub/AntiGravity%20Projects%202026/Peace%20Lasting%20Impact%20v01/index.html)). Its purpose is to make transparent the physical, chemical, and biological evidence behind the simulation—explicitly separating well-established empirical science from context-dependent estimates and genuine scientific unknowns.
 
 ---
