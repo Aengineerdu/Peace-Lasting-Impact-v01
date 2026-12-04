@@ -4,6 +4,8 @@ Update: 12/4/2026
 
 This simulation was created to help individuals understand the potential impact of explosions created by war in a relatively small area on the order of square kilometers. It looks over a 30-year period and allows multiple views of what happens. It is not a verified simulation and is here only for exploratory purposes and further development.
 
+[Independent verification (draft, under expert review)](docs/verification/)
+
 ## Credits & AI Provenance
 
 - **Concept & Creative Direction:** James E. Mitchell (`mitcheje@drexel.edu`). Role analogous to a film director—conceived the project, defined its peace-engineering purpose and scope, directed iterations of the experience, and holds copyright and open-source stewardship.
