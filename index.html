@@ -223,10 +223,38 @@
   /* ==================== MAIN APP LAYOUT ==================== */
   .app {
     display: grid;
-    grid-template-rows: 28px 50px 42px 1fr 196px;
+    grid-template-rows: 28px 50px 42px 1fr 196px 26px;
     grid-template-columns: 292px 1fr 324px;
     height: 100vh;
     width: 100vw;
+  }
+
+  /* Compact Site-Wide Credits Footer (Row 6, Full Width) */
+  footer.site-footer {
+    grid-row: 6;
+    grid-column: 1 / -1;
+    background: #080d14;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11px;
+    padding: 0 14px;
+    z-index: 25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  footer.site-footer a {
+    color: #93c5fd;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  footer.site-footer a:hover {
+    text-decoration: underline;
+    color: #bfdbfe;
   }
 
   /* Persistent Unverified Proof-of-Concept Banner */
@@ -902,6 +930,7 @@
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <a href="methodology.html" style="color:#e0f2fe; background:rgba(14,165,233,0.16); border:1px solid rgba(56,189,248,0.45); padding:5px 11px; border-radius:6px; text-decoration:none; font-weight:600; font-size:12px;">📄 Methodology &amp; Equations</a>
         <a href="verification.html" style="color:#dcfce7; background:rgba(34,197,94,0.16); border:1px solid rgba(74,222,128,0.45); padding:5px 11px; border-radius:6px; text-decoration:none; font-weight:600; font-size:12px;">✓ Verification &amp; ROM Guide</a>
+        <a href="credits.html" style="color:#ede9fe; background:rgba(139,92,246,0.16); border:1px solid rgba(167,139,250,0.45); padding:5px 11px; border-radius:6px; text-decoration:none; font-weight:600; font-size:12px;">ℹ Credits &amp; Provenance</a>
       </div>
     </div>
   </div>
@@ -915,7 +944,9 @@
     <span>Proof-of-concept for exploration and future development only — not empirically validated.</span>
     <a href="methodology.html" style="color:#fef3c7; text-decoration:underline; font-weight:600; margin-left:6px;">Methodology</a>
     <span style="opacity:0.5;">·</span>
-    <a href="verification.html" style="color:#fef3c7; text-decoration:underline; font-weight:600;">How to Verify (ROM) →</a>
+    <a href="verification.html" style="color:#fef3c7; text-decoration:underline; font-weight:600;">How to Verify (ROM)</a>
+    <span style="opacity:0.5;">·</span>
+    <a href="credits.html" style="color:#fef3c7; text-decoration:underline; font-weight:600;">Credits →</a>
   </div>
 
   <!-- HEADER -->
@@ -1178,6 +1209,17 @@
       </div>
     </div>
   </section>
+
+  <!-- COMPACT SITE-WIDE CREDITS FOOTER -->
+  <footer class="site-footer">
+    <span>Concept &amp; Direction: <strong style="color:var(--text); font-weight:600;">James E. Mitchell</strong></span>
+    <span style="opacity:0.45;">·</span>
+    <span>Physical Principles, Layout &amp; Code: Google Antigravity (Gemini 4 Neon Medium)</span>
+    <span style="opacity:0.45;">·</span>
+    <span>Code: <a href="https://github.com/Aengineerdu/Peace-Lasting-Impact-v01" target="_blank" rel="noopener noreferrer">MIT License on GitHub</a></span>
+    <span style="opacity:0.45;">·</span>
+    <a href="credits.html">Credits &amp; Provenance</a>
+  </footer>
 </div>
 
 <script>

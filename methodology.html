@@ -231,12 +231,17 @@
     padding-top: 18px;
     border-top: 1px solid var(--border);
     display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .footer-row {
+    display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    font-size: 13px;
-    color: var(--muted);
   }
   footer a { color: var(--accent); font-weight: 600; text-decoration: none; }
   footer a:hover { text-decoration: underline; }
@@ -258,7 +263,8 @@
   <div class="nav-links">
     <a href="index.html" class="back-sim">← Back to Simulation</a>
     <a href="methodology.html" class="active">Methodology &amp; Equations</a>
-    <a href="verification.html">Verification &amp; ROM Guide →</a>
+    <a href="verification.html">Verification &amp; ROM Guide</a>
+    <a href="credits.html">Credits &amp; Provenance</a>
   </div>
 </nav>
 
@@ -452,10 +458,16 @@
   </ol>
 
   <footer>
-    <span>Peace Engineering · Unverified Proof-of-Concept Documentation</span>
-    <div>
-      <a href="index.html">← Return to Simulation</a> &nbsp;·&nbsp;
-      <a href="verification.html">Proceed to Verification &amp; ROM Guide →</a>
+    <div class="footer-row">
+      <span>Concept &amp; Direction: James E. Mitchell · Physical Principles, Layout &amp; Code: Google Antigravity (Gemini 4 Neon Medium)</span>
+      <span>Code: <a href="https://github.com/Aengineerdu/Peace-Lasting-Impact-v01" target="_blank" rel="noopener noreferrer">MIT License on GitHub</a> · <a href="credits.html">Credits &amp; Provenance</a></span>
+    </div>
+    <div class="footer-row">
+      <span>Peace Engineering · Unverified Proof-of-Concept Documentation</span>
+      <div>
+        <a href="index.html">← Return to Simulation</a> &nbsp;·&nbsp;
+        <a href="verification.html">Proceed to Verification &amp; ROM Guide →</a>
+      </div>
     </div>
   </footer>
 </main>
