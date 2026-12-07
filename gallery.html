@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Photo Gallery: Mines, Plumes and Craters — Peace Engineering Simulation</title>
+<style>
+  :root {
+    --bg: #ffffff; --surface: #f8fafc; --surface-2: #f1f5f9;
+    --border: #cbd5e1; --border-light: #e2e8f0;
+    --ink: #0f172a; --ink-2: #334155; --muted: #64748b;
+    --accent: #0369a1; --accent-bg: #f0f9ff;
+    --warn-bg: #fffbeb; --warn-border: #d97706; --warn-ink: #92400e;
+    --gap-bg: #f8fafc; --proxy: #b45309;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.65; }
+  nav.topbar { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .nav-brand { font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 9px; }
+  .nav-badge { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: #0f172a; color: #fff; font-size: 12px; font-weight: 700; }
+  .nav-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nav-links a { text-decoration: none; color: var(--ink-2); font-size: 13.5px; font-weight: 500; padding: 6px 12px; border-radius: 6px; border: 1px solid transparent; }
+  .nav-links a:hover { background: var(--surface-2); color: var(--ink); }
+  .nav-links a.active { background: var(--accent-bg); color: var(--accent); border-color: #bae6fd; font-weight: 600; }
+  .nav-links a.back-sim { background: #0f172a; color: #fff; }
+  main { max-width: 1100px; margin: 0 auto; padding: 36px 24px 80px; }
+  .eyebrow { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: var(--accent); margin-bottom: 8px; }
+  h1 { font-size: 32px; line-height: 1.2; letter-spacing: -0.5px; margin-bottom: 12px; }
+  .lead { font-size: 16.5px; color: var(--ink-2); margin-bottom: 22px; }
+  h2 { font-size: 21px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--border-light); }
+  h3 { font-size: 15.5px; margin: 0 0 6px; }
+  p { margin-bottom: 12px; color: var(--ink-2); }
+  ul { margin: 8px 0 16px 22px; color: var(--ink-2); }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+  a { color: var(--accent); }
+  .warn-box { background: var(--warn-bg); border: 1px solid #fcd34d; border-left: 4px solid var(--warn-border); border-radius: 8px; padding: 14px 18px; margin-bottom: 18px; color: var(--warn-ink); font-size: 14px; }
+  .warn-box strong { color: #78350f; }
+  .info-box { background: var(--accent-bg); border: 1px solid #bae6fd; border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 18px; margin: 14px 0 22px; color: #0c4a6e; font-size: 14px; }
+
+  /* Gallery grid */
+  .col-heads { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 18px; margin-bottom: 6px; }
+  .col-head { font-weight: 700; font-size: 15px; padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+  .grid-row { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 18px; margin-bottom: 22px; align-items: stretch; }
+  .row-label { display: flex; align-items: center; font-weight: 700; font-size: 14px; color: var(--ink-2); border-right: 3px solid var(--accent); padding-right: 10px; }
+  .span2 { grid-column: 2 / span 2; }
+  .span2.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  figure.photo { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .img-wrap { position: relative; background: #0f172a; }
+  .img-wrap img { display: block; width: 100%; height: auto; }
+  .img-wrap.tall img { max-height: 520px; object-fit: contain; background: #0f172a; margin: 0 auto; width: auto; max-width: 100%; }
+  .scalebar { position: absolute; pointer-events: none; color: #fff; font-size: 11px; font-weight: 700; text-shadow: 0 1px 3px #000; text-align: center; }
+  .scalebar .bar { height: 6px; background: #fff; border: 1px solid #000; margin-top: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,0.4); }
+  figcaption { padding: 12px 14px 14px; font-size: 13.5px; color: var(--ink-2); }
+  figcaption h3 { color: var(--ink); }
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.4px; margin-right: 4px; }
+  .b-real { background: #f0fdf4; color: #166534; border: 1px solid #86efac; }
+  .b-proxy { background: #fffbeb; color: var(--proxy); border: 1px solid #fcd34d; }
+  .b-scale { background: #f0f9ff; color: #075985; border: 1px solid #bae6fd; }
+  .b-lic { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+  .credit { font-size: 12px; color: var(--muted); margin-top: 8px; border-top: 1px solid var(--border-light); padding-top: 8px; }
+  .gap { border: 2px dashed var(--border); border-radius: 10px; background: var(--gap-bg); padding: 22px 18px; display: flex; flex-direction: column; justify-content: center; min-height: 240px; }
+  .gap h3 { color: var(--ink-2); }
+  .gap .want { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0 20px; }
+  th, td { text-align: left; padding: 8px 11px; border: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); }
+  .table-wrap { overflow-x: auto; }
+
+  footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted); }
+  footer a { font-weight: 600; text-decoration: none; }
+  @media (max-width: 860px) {
+    .col-heads { display: none; }
+    .grid-row { grid-template-columns: 1fr; }
+    .span2 { grid-column: 1; }
+    .span2.pair { grid-template-columns: 1fr; }
+    .row-label { border-right: none; border-bottom: 3px solid var(--accent); padding: 0 0 4px; }
+  }
+  @media print { nav.topbar { position: static; } .nav-links { display: none; } }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="nav-brand" href="index.html">
+    <span class="nav-badge">PE</span>
+    <span>Peace Engineering · Photo Gallery</span>
+  </a>
+  <div class="nav-links">
+    <a href="index.html" class="back-sim">← Back to Simulation</a>
+    <a href="gallery.html" class="active">Photo Gallery</a>
+    <a href="methodology.html">Methodology &amp; Equations</a>
+    <a href="verification.html">Verification &amp; ROM Guide</a>
+    <a href="credits.html">Credits &amp; Provenance</a>
+  </div>
+</nav>
+
+<main>
+  <div class="eyebrow">Reference Photos · With Scale</div>
+  <h1>What the Simulation Is Modelling: Mines, Plumes and Craters</h1>
+  <p class="lead">
+    Real, openly licensed photographs of anti-tank and anti-personnel mines, of explosion plumes, and of what is left afterwards, each with a note on what gives it scale. They help you judge whether the sizes in the <a href="index.html">simulation</a> are plausible. Where no suitable free photograph exists, the slot is left as a labelled gap rather than filled with a misleading image.
+  </p>
+
+  <div class="warn-box" role="alert">
+    <strong>⚠ Safety:</strong> these photos show real explosive hazards. Never approach, touch or move a suspected mine or other ordnance. Keep away, warn others and report it to the local mine-action or emergency authority.
+  </div>
+  <div class="warn-box" role="alert">
+    <strong>⚠ UNVERIFIED PROOF-OF-CONCEPT:</strong> the simulation itself is unverified. These photos are context, not validation. A photo of one event does not calibrate the model.
+  </div>
+
+  <div class="info-box">
+    <strong>How to read the badges.</strong>
+    <span class="badge b-real">Real</span> a photograph of the thing named.
+    <span class="badge b-proxy">Proxy</span> a close stand-in, clearly not the same event (for example a far larger charge).
+    <span class="badge b-scale">Scale</span> what in the picture tells you the size.
+    <span class="badge b-lic">Licence</span> the reuse licence.
+  </div>
+
+  <h2>1. The gallery</h2>
+
+  <div class="col-heads">
+    <div></div>
+    <div class="col-head">Anti-tank mine (TM-62M, the simulation's heavy preset)</div>
+    <div class="col-head">Anti-personnel mine (PMN family, the light preset)</div>
+  </div>
+
+  <!-- ROW: DEVICE -->
+  <div class="grid-row">
+    <div class="row-label">The unexploded device</div>
+
+    <figure class="photo">
+      <div class="img-wrap">
+        <img src="images/anti-tank-mine-device-tm62m-six-mines-beside-road-barrier-zaporizhzhia.jpg" alt="Six olive-green round TM-62M anti-tank mines lined up on a wooden rail on an asphalt road, in front of a white plastic road barrier." loading="lazy" />
+        <div class="scalebar" style="left:14%; bottom:9%; width:11.4%;">≈ 30 cm<div class="bar"></div></div>
+      </div>
+      <figcaption>
+        <h3>Six TM-62M anti-tank mines at a checkpoint, Zaporizhzhia province</h3>
+        <span class="badge b-real">Real</span><span class="badge b-scale">Scale bar added</span><span class="badge b-lic">CC BY-SA 4.0</span>
+        <p style="margin-top:8px;">A TM-62M is about 32 cm across and about 7.5 kg of explosive in a metal case. The white bar is a 30 cm scale added by this site, drawn from that published diameter (the mines lie flat on the same plane). The white plastic road barrier behind them gives a rough size cue, though its size is not stated in the source.</p>
+        <div class="credit">Photo: RG72, <a href="https://commons.wikimedia.org/wiki/File:Kontra%C5%ADtankaj_minoj_TM62M_%C4%89e_militkontrolejo_en_Zaporo%C4%B5a_provinco_02.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Resized to 1600 px wide; scale bar overlay added by this site (the image file itself is unaltered apart from size). Any reuse must keep this licence.</div>
+      </figcaption>
+    </figure>
+
+    <figure class="photo">
+      <div class="img-wrap">
+        <img src="images/anti-personnel-mine-device-pmn4-two-mines-with-trowel-sumy.jpg" alt="Two black round PMN-4 anti-personnel mines on a cracked dirt field road, one at the edge of a hole in the ground, with a green-handled hand trowel in the corner of the frame." loading="lazy" />
+      </div>
+      <figcaption>
+        <h3>Two PMN-4 anti-personnel mines on a field road, Sumy region</h3>
+        <span class="badge b-real">Real</span><span class="badge b-proxy">PMN-4, not PMN-2</span><span class="badge b-scale">Scale: hand trowel</span><span class="badge b-lic">CC BY 4.0</span>
+        <p style="margin-top:8px;">The PMN-4 is a Soviet/Russian blast mine of the same family and general size as the PMN-2 (roughly 10 to 12 cm across). The garden hand trowel in the foreground is the size cue. The mines are farther from the camera than the trowel, so they look smaller than they are. The source does not say whether the hole came from a detonation, so it is not used here as a crater example.</p>
+        <div class="credit">Photo: National Police of Ukraine, <a href="https://commons.wikimedia.org/wiki/File:PMN-4_anti-personnel_landmines_in_Sumy_Oblast_(2022-04-11)_02.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Shown unaltered at 1280 px wide.</div>
+      </figcaption>
+    </figure>
+  </div>
+
+  <!-- ROW: PLUME -->
+  <div class="grid-row">
+    <div class="row-label">The plume from an explosion</div>
+    <div class="span2 pair">
+      <figure class="photo">
+        <div class="img-wrap">
+          <img src="images/plume-mine-clearing-line-charge-detonation-korea-2025.jpg" alt="An orange fireball and dark smoke cloud rising from a hillside during a mine-clearing line charge detonation, with a small vehicle on a track at the bottom of the picture." loading="lazy" />
+        </div>
+        <figcaption>
+          <h3>Mine-clearing line charge detonation, Korea (Sept. 2025)</h3>
+          <span class="badge b-proxy">Proxy: far larger than one mine</span><span class="badge b-scale">Scale: vehicle on track</span><span class="badge b-lic">Public domain</span>
+          <p style="margin-top:8px;">A mine-clearing line charge carries a very large explosive load, so this plume is much bigger than any single anti-personnel or anti-tank mine would make. A small vehicle on the track at the bottom shows the distance and the size of the cloud. It is a stand-in for the shape of an explosion plume and the dark smoke and soil it raises, not for the size.</p>
+          <div class="credit">Photo: U.S. Army photo by Spc. Mark Bowman, <a href="https://commons.wikimedia.org/wiki/File:1st_Annual_Combined_Engineer_Demo_for_MICLIC_(9346625).jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>. Work of the U.S. Government, public domain. Resized to 1600 px wide.</div>
+        </figcaption>
+      </figure>
+
+      <figure class="photo">
+        <div class="img-wrap tall">
+          <img src="images/plume-mine-clearing-line-charge-detonation-egypt-2001-with-vehicles.jpg" alt="A huge red-orange and black cloud of smoke and dust filling the frame behind two armoured vehicles on a desert range during a mine-clearing line charge launch." loading="lazy" />
+        </div>
+        <figcaption>
+          <h3>Mine-clearing line charge launch, Egypt (2001)</h3>
+          <span class="badge b-proxy">Proxy: far larger than one mine</span><span class="badge b-scale">Scale: armoured vehicles</span><span class="badge b-lic">Public domain</span>
+          <p style="margin-top:8px;">The two armoured vehicles in the foreground are each roughly 7 to 8 m long and look tiny against the cloud, which shows how high and wide a large detonation plume grows. Again this is a much larger charge than a single mine.</p>
+          <div class="credit">Photo: SRA D. Myles Cullen, U.S. Air Force, <a href="https://commons.wikimedia.org/wiki/File:Mine_Clearing_Land_Charge_Operation_Bright_Star_2001_DF-SD-03-04342.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>. Work of the U.S. Government, public domain. Resized to 1100 px wide.</div>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- ROW: CRATER -->
+  <div class="grid-row">
+    <div class="row-label">The crater left afterwards</div>
+    <div class="gap">
+      <h3>Gap: anti-tank mine crater with scale</h3>
+      <p>No suitably licensed photograph of a crater from an anti-tank mine blast, with a visible scale, was found. The simulation expects roughly 2 to 4 m across and 0.5 to 1.2 m deep for a TM-62M (see the <a href="verification.html">verification guide</a>).</p>
+      <p class="want"><strong>Photo wanted:</strong> a clear, post-blast crater from an anti-tank mine, with a ruler, ranging pole or vehicle beside it, under a CC BY, CC BY-SA or public-domain licence.</p>
+    </div>
+    <div class="gap">
+      <h3>Gap: anti-personnel mine crater with scale</h3>
+      <p>No suitably licensed photograph of the small crater from an anti-personnel mine blast, with a visible scale, was found. The simulation expects roughly 0.4 to 0.9 m across for a PMN-2 (see the <a href="verification.html">verification guide</a>). These small scars are rarely photographed with a scale.</p>
+      <p class="want"><strong>Photo wanted:</strong> a post-blast pit from an anti-personnel mine, with a ruler or coin beside it, under a CC BY, CC BY-SA or public-domain licence.</p>
+    </div>
+  </div>
+
+  <h2>2. Related: burning a mine out instead of blowing it up</h2>
+  <p>This is the other half of the story in the simulation's "high-order, blow-in-place, low-order" options. Most clearance does not leave a crater.</p>
+  <div class="grid-row" style="grid-template-columns: 1fr;">
+    <figure class="photo" style="max-width:760px;">
+      <div class="img-wrap">
+        <img src="images/anti-tank-mine-device-thermite-grenades-placed-thailand-2024.jpg" alt="A rusty round anti-tank mine half buried in reddish soil with two grey cylindrical thermite grenades with orange wires placed on either side." loading="lazy" />
+      </div>
+      <figcaption>
+        <h3>Anti-tank mine with two thermite grenades placed beside it, Thailand (Aug. 2024)</h3>
+        <span class="badge b-real">Real</span><span class="badge b-lic">Public domain</span>
+        <p style="margin-top:8px;">Thermite grenades are placed beside a mine to burn out its explosive without detonating it, during a mine-action training course. The mine type is not stated and no scale object is shown; most anti-tank blast mines are roughly 25 to 32 cm across. It shows that clearing a mine by burning leaves no crater and no plume, which is one reason the simulation separates controlled clearance from a normal detonation.</p>
+        <div class="credit">Photo: U.S. Marine Corps photo by Lance Cpl. Aaliyah Hunt, <a href="https://commons.wikimedia.org/wiki/File:HMA_Thailand_-_EOD_Level_3_Course_Testing_(8652367).jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>. Work of the U.S. Government, public domain. Resized to 1600 px wide.</div>
+      </figcaption>
+    </figure>
+  </div>
+
+  <h2>3. Licences and reuse</h2>
+  <p>The simulation code is MIT-licensed. The photographs are <strong>not</strong>: each keeps the licence of its creator, shown in the table and under each picture. Photographs were obtained from Wikimedia Commons and resized for the web; no other change was made to the image files. The scale bar on the TM-62M photo is an overlay drawn by this page.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>File in <code>images/</code></th><th>Creator</th><th>Licence</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td><code>anti-tank-mine-device-tm62m-six-mines-beside-road-barrier-zaporizhzhia.jpg</code></td><td>RG72</td><td><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> (share-alike)</td><td><a href="https://commons.wikimedia.org/wiki/File:Kontra%C5%ADtankaj_minoj_TM62M_%C4%89e_militkontrolejo_en_Zaporo%C4%B5a_provinco_02.jpg" target="_blank" rel="noopener noreferrer">Commons</a></td></tr>
+        <tr><td><code>anti-personnel-mine-device-pmn4-two-mines-with-trowel-sumy.jpg</code></td><td>National Police of Ukraine</td><td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></td><td><a href="https://commons.wikimedia.org/wiki/File:PMN-4_anti-personnel_landmines_in_Sumy_Oblast_(2022-04-11)_02.jpg" target="_blank" rel="noopener noreferrer">Commons</a></td></tr>
+        <tr><td><code>plume-mine-clearing-line-charge-detonation-korea-2025.jpg</code></td><td>U.S. Army, Spc. Mark Bowman</td><td>Public domain (U.S. Government work)</td><td><a href="https://commons.wikimedia.org/wiki/File:1st_Annual_Combined_Engineer_Demo_for_MICLIC_(9346625).jpg" target="_blank" rel="noopener noreferrer">Commons</a></td></tr>
+        <tr><td><code>plume-mine-clearing-line-charge-detonation-egypt-2001-with-vehicles.jpg</code></td><td>U.S. Air Force, SRA D. Myles Cullen</td><td>Public domain (U.S. Government work)</td><td><a href="https://commons.wikimedia.org/wiki/File:Mine_Clearing_Land_Charge_Operation_Bright_Star_2001_DF-SD-03-04342.jpg" target="_blank" rel="noopener noreferrer">Commons</a></td></tr>
+        <tr><td><code>anti-tank-mine-device-thermite-grenades-placed-thailand-2024.jpg</code></td><td>U.S. Marine Corps, Lance Cpl. Aaliyah Hunt</td><td>Public domain (U.S. Government work)</td><td><a href="https://commons.wikimedia.org/wiki/File:HMA_Thailand_-_EOD_Level_3_Course_Testing_(8652367).jpg" target="_blank" rel="noopener noreferrer">Commons</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Public-domain status of U.S. military photographs follows U.S. copyright law for works of federal employees; it does not imply any endorsement by the U.S. Government, the Ukrainian authorities or any photographer.</p>
+
+  <footer>
+    <span>Peace Engineering · Unverified Proof-of-Concept · Photos are context, not validation</span>
+    <div>
+      <a href="index.html">← Return to Simulation</a> &nbsp;·&nbsp;
+      <a href="verification.html">Verification &amp; ROM Guide →</a>
+    </div>
+  </footer>
+</main>
+</body>
+</html>
